@@ -7,18 +7,24 @@ const HEART = f => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-
 const hearts = (hp, mx) => `<span class="hearts" role="img" aria-label="${hp} of ${mx} health">${Array.from({ length: mx }, (_, i) => HEART(i < hp)).join('')}</span>`;
 const cubeImg = (k, c = '') => `<img class="${c}" src="img/${k}.png" alt="${CUBE[k].name}">`;
 
-let game = null, save = null, pending = null, replay = 0, lastCard = null, rollingNow = null, bump = {}, built = '', party = ['hunter', 'teacher', 'farmer', 'builder'];
+let game = null, save = null, pending = null, replay = 0, lastCard = null, rollingNow = null, bump = {}, built = '', tut = null, party = ['hunter', 'teacher', 'farmer', 'builder'];
 
 // ---------- saving. A game is its seed, its team and every choice made, played back on load.
 const read = () => { try { const s = window.claude?.hot?.data?.save || JSON.parse(localStorage.getItem(KEY)); return s && s.v === VERSION && Array.isArray(s.log) ? s : null; } catch { return null; } };
-const store = () => { try { save ? localStorage.setItem(KEY, JSON.stringify(save)) : localStorage.removeItem(KEY); } catch {} };
-window.claude?.hot?.snapshot?.(() => ({ save }));
+const store = () => { if (tut) return; try { save ? localStorage.setItem(KEY, JSON.stringify(save)) : localStorage.removeItem(KEY); } catch {} };
+window.claude?.hot?.snapshot?.(() => ({ save: tut ? null : save }));
 
 const io = {
   replaying: () => replay < save.log.length,
   ask(req) {
     if (replay < save.log.length) return Promise.resolve(save.log[replay++]);
-    return new Promise(res => { pending = { req, res }; draw(); });
+    if (tut) {
+      if (game.G.month > 1) { extra('taught'); return new Promise(() => {}); }
+      const s = TUTORIAL.steps[save.log.length];
+      tut = s && s.allow.every(id => req.opts.some(o => o.id === id && !o.off)) ? s : {}; // a step that no longer fits is left open, never stuck
+      if (tut.allow) req = { ...req, opts: req.opts.map(o => tut.allow.includes(o.id) ? o : { ...o, off: true }) };
+    }
+    return new Promise(res => { pending = { req, res }; draw(); if (tut) point(); });
   },
   async fx(name, data) {
     if (replay < save.log.length) return;
@@ -33,10 +39,19 @@ const io = {
     else draw();
   },
 };
-function answer(id) { if (!pending) return; const p = pending; pending = null; save.log.push(id); replay = save.log.length; store(); p.res(id); }
+function answer(id) { if (!pending || pending.req.opts.some(o => o.id === id && o.off)) return; const p = pending; pending = null; save.log.push(id); replay = save.log.length; store(); p.res(id); }
 
-async function start(s) {
-  save = s; replay = 0; game = createGame(s.seed, s.team, io); built = ''; lastCard = null; pending = null;
+// ---------- the tutorial. Its words are in tutorial.js. It never touches your saved game.
+const tip = () => tut && tut.say && pending ? `<div class="tip"><span class="face" style="${face('teacher')}"></span><p>${tut.say}</p></div>` : '';
+function point() { // mark what to tap, and bring it into view
+  const b = (tut.allow || []).map(id => document.querySelector(`[data-a="${id}"]`)).filter(Boolean); if (!b.length) return;
+  b.forEach(x => x.classList.add('hint'));
+  if ($('#veil').hidden) { b[0].scrollIntoView({ block: 'center', behavior: CALM ? 'auto' : 'smooth' }); b[0].focus({ preventScroll: true }); $('#live').textContent = tut.say || ''; }
+  else { const e = b[b.length - 1]; if (e.getBoundingClientRect().bottom > innerHeight - 10) e.scrollIntoView({ block: 'end' }); }
+}
+
+async function start(s, teach) {
+  tut = teach ? {} : null; document.body.classList.toggle('teaching', !!tut); save = s; replay = 0; game = createGame(s.seed, s.team, io); built = ''; lastCard = null; pending = null;
   store();
   $('#start').hidden = true; $('#over').hidden = true; $('#top').hidden = $('#play').hidden = false; scrollTo(0, 0);
   const mine = game;
@@ -77,7 +92,7 @@ function drawTop(G) {
   $('#top').innerHTML = `<div class="when"><h1>${G.month === 12 ? 'Month 12' : `Month ${G.month} of 12`}</h1><span>${se.name}</span></div>
   <div class="stock">${['green', 'red', 'brown'].map(k => `<span class="${bump[k] ? 'bump' : ''}" title="${CUBE[k].name}">${cubeImg(k)}${G.cube[k]}<small>${k === 'brown' ? 'bricks' : CUBE[k].name}</small></span>`).join('')}</div>
   <div>${G.month < 12 ? `Eats ${game.mouths()} a month` : ''}</div>
-  <nav><button data-x="rules">Rules</button><button data-x="log">Diary</button><button data-x="quit">New game</button></nav>`;
+  <nav>${tut ? '<button id="leave">Leave tutorial</button>' : '<button data-x="rules">Rules</button><button data-x="log">Diary</button><button data-x="quit">New game</button>'}</nav>`;
 }
 function drawCrew(G) {
   const req = pending && pending.req.kind === 'plan' ? pending.req : null, O = {}; if (req) for (const o of req.opts) O[o.id] = o;
@@ -106,11 +121,11 @@ function drawCrew(G) {
     const n = G.So + G.people.filter(p => p.alive && p.out).length, se = game.season();
     const last = G.log.filter(l => l.m === G.month).slice(-1)[0];
     const T = { choose: ['Who goes scavenging?', `Send 1 to 3 people. You draw one card for each. ${se.endEvent ? 'An event hits at the end of the month, while they’re still out.' : ''}`], camp: ['Now, at camp', 'One action for everyone who stayed, plus free skills.'], breather: ['Take a breather', `One action each before phase ${'ABC'[G.phase + 1]}. You have ${game.power('all')} attack.`] }[G.stage];
-    bar = `<div class="txt"><h2>${T[0]}</h2><p>${T[1]}</p>${G.stage !== 'choose' && last ? `<p class="state">${last.t}</p>` : ''}</div>`;
+    bar = `<div class="txt"><h2>${T[0]}</h2><p>${T[1]}</p>${tip()}${G.stage !== 'choose' && last ? `<p class="state">${last.t}</p>` : ''}</div>`;
     if (G.stage === 'choose' && S) bar += `<div class="step"><button data-a="s-" id="sminus" aria-label="One less Survivor" ${O['s-'].off ? 'disabled' : ''}>−</button>${G.So} of ${S} Survivors<button data-a="s+" id="splus" aria-label="One more Survivor" ${O['s+'].off ? 'disabled' : ''}>+</button></div>`;
     else if (S) bar += `<span class="state">${S} Survivor${S > 1 ? 's' : ''}</span>`;
     bar += G.stage === 'choose' ? `<button class="main" id="go" data-a="go" ${O.go.off ? 'disabled' : ''}>${O.go.why || (n ? `Go scavenging (${n})` : 'Nobody can go')}</button>`
-      : `<button class="main" id="go" data-a="end">${G.stage === 'breather' ? 'Face phase ' + 'ABC'[G.phase + 1] : 'End the month'}${idle.length ? `<small style="display:block;font-size:13.5px">Still to act: ${idle.join(', ')}</small>` : ''}</button>`;
+      : `<button class="main" id="go" data-a="end" ${O.end.off ? 'disabled' : ''}>${G.stage === 'breather' ? 'Face phase ' + 'ABC'[G.phase + 1] : 'End the month'}${idle.length ? `<small style="display:block;font-size:13.5px">Still to act: ${idle.join(', ')}</small>` : ''}</button>`;
   } else bar = `<div class="txt"><p class="state">${S ? S + ' Survivor' + (S > 1 ? 's' : '') + ' in camp.' : ''}</p></div>`;
   $('#bar').innerHTML = bar;
 }
@@ -138,12 +153,13 @@ function drawCard(G) {
   if (req) {
     if (req.note) h += `<p>${req.note}</p>`;
     if (req.q) h += `<p class="q">${req.q}</p>`;
+    h += tip();
     const n = req.opts.length, grid = n > 2 && ['people', 'cubes', 'buildings'].includes(req.kind);
     h += `<div class="opts ${grid ? 'grid' : ''}">${req.opts.map((o, i) => `<button class="opt ${n === 1 ? 'main' : o.quiet ? 'quiet' : ''}" id="o-${i}" data-a="${o.id}" ${o.off ? 'disabled' : ''}>${o.who ? `<span class="face" style="${face(o.who.cls)}"></span>` : ''}${o.cube ? cubeImg(o.cube, 'cb') : ''}<span>${o.label}${o.who && o.who.mx ? ' ' + hearts(o.who.hp, o.who.mx) : ''}${o.sub ? `<small>${o.sub}</small>` : ''}</span></button>`).join('')}</div>`;
   }
   s.className = req && req.opts.length > 4 ? 'wide' : ''; s.innerHTML = h + '</div>';
   if (c !== lastCard) { lastCard = c; $('#veil').scrollTop = 0; if (c) s.classList.add('pop'); }
-  if (req) { const b = s.querySelector('.opt.main'); (b || s).focus({ preventScroll: true }); if (b) { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight) b.scrollIntoView({ block: 'end' }); } $('#live').textContent = [c && c.title, c && c.lines.length && c.lines[c.lines.length - 1].t, req.q].filter(Boolean).join('. '); }
+  if (req) { const b = s.querySelector('.opt.main'); (b || s).focus({ preventScroll: true }); if (b) { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight) b.scrollIntoView({ block: 'end' }); } $('#live').textContent = [c && c.title, c && c.lines.length && c.lines[c.lines.length - 1].t, req.q, tut && tut.say].filter(Boolean).join('. '); }
 }
 function draw() {
   if (!game) return; const G = game.G, f = document.activeElement?.id;
@@ -153,10 +169,12 @@ function draw() {
 
 // ---------- start, end and help
 function home(msg = '') {
+  if (tut) tut = save = null;
   game = null; $('#top').hidden = $('#play').hidden = $('#over').hidden = $('#veil').hidden = true; document.body.style.overflow = ''; $('#start').hidden = false;
   const s = read();
   $('#start').innerHTML = `<div class="cover" role="img" aria-label="It’s coming. A huge ball of cables with staring eyes leans over a tiny clay camp"></div><div class="pad"><h1>It’s coming</h1>
     ${msg ? `<p class="q">${msg}</p>` : ''}<h2>Pick your four</h2><p>An AI has taken over, and yours is one of the last camps left. Keep it going for 11 months. In month 12, IT comes. You win if at least one of these four is still alive at the end.</p>
+    <button class="teach" id="teach"><span class="face" style="${face('teacher')}"></span><span>New here? Play the tutorial<small>One guided month, about 2 minutes</small></span></button>
     <div class="pick">${Object.entries(CLASSES).map(([k, c]) => `<button id="pick-${k}" data-pick="${k}" aria-pressed="${party.includes(k)}"><div class="pic" style="${face(k)}"></div><div><h3 style="color:${c.colour}">${c.name}${hearts(c.hp, c.hp)}</h3><p>${c.skill}</p></div></button>`).join('')}</div>
     <div class="go"><button class="main" id="begin" ${party.length === 4 ? '' : 'disabled'}>${party.length === 4 ? 'Start the game' : `Pick ${4 - party.length} more`}</button>${s ? `<button id="resume">Carry on with your last game</button>` : ''}<button class="quiet" data-x="rules">How to play</button></div></div>`;
 }
@@ -173,9 +191,11 @@ function theEnd(r) {
     <div class="go"><button class="main" id="again">Play again</button><button data-x="log">Read the diary</button></div></div>`;
 }
 function extra(what) {
+  if (!what && tut) { home(); scrollTo(0, 0); }
   const G = game && game.G, x = $('#extra'); let h = '';
   if (what === 'quit') h = `<h2>Start again?</h2><p>This game will be lost.</p><div class="go"><button class="main" id="reallyquit">Start a new game</button><button data-x="">Keep playing</button></div>`;
   if (what === 'log') h = `<h2>Diary</h2><ul class="log">${G.log.map(l => `<li class="${l.tone || ''}">${l.t}</li>`).join('')}</ul>`;
+  if (what === 'taught') h = `<h2>${TUTORIAL.end.title}</h2><p>${TUTORIAL.end.text}</p><ul>${TUTORIAL.end.list.map(t => `<li>${t.replace(/^[^:]+:/, '<b>$&</b>')}</li>`).join('')}</ul>`;
   if (what === 'rules') h = `<h2>How to play</h2><div class="two">
     <div><h3>Each month</h3><ol><li>Everyone eats 1 food.</li><li>Roll the boon die and pull that many cubes from the bag.</li><li>Spring, summer and winter: draw an event card.</li><li>Choose who goes scavenging.</li><li>Everyone who stayed takes one action.</li><li>Fall and winter: draw an event card while the scavengers are still out.</li><li>Everyone comes home.</li></ol></div>
     <div><h3>Scavenging</h3><p>Draw a card for each person. Roll for how many, then see if it helps or hurts you. 1 or 2: it’s yours. 3 to 5: flip 2 coins. 6: flip 3. If they all match it helps, and if not it hurts.</p></div>
@@ -186,7 +206,7 @@ function extra(what) {
     <div><h3>Cubes</h3><p>Used cubes stay out of the bag until the next season.</p><p>Bag now: ${G ? Object.keys(CUBE).map(k => `${G.bag[k]} ${CUBE[k].name}`).join(', ') : Object.keys(CUBE).map(k => `${RULES.bag[k]} ${CUBE[k].name}`).join(', ')}.</p></div>
     <div><h3>Month 12</h3><p>IT arrives, and you won’t know which one until then. Survive all three phases, with a breather between them. In most of its fights you only get one attack. If none of your first four are left alive, you lose.</p></div>
     <div><h3>Buildings</h3><ul>${Object.values(BUILDINGS).map(b => `<li>${b.name}: ${b.does.toLowerCase()}.</li>`).join('')}</ul></div></div>`;
-  x.innerHTML = what ? `<div role="dialog" aria-modal="true">${h}${what === 'quit' ? '' : '<div class="go"><button class="main" data-x="" id="shut">Close</button></div>'}</div>` : ''; x.hidden = !what; if (what) x.querySelector('button').focus({ preventScroll: true }); x.scrollTop = 0;
+  x.innerHTML = what ? `<div role="dialog" aria-modal="true">${h}${what === 'quit' ? '' : '<div class="go"><button class="main" data-x="" id="shut">' + (what === 'taught' ? 'Pick your four' : 'Close') + '</button></div>'}</div>` : ''; x.hidden = !what; if (what) x.querySelector('button').focus({ preventScroll: true }); x.scrollTop = 0;
 }
 
 document.addEventListener('click', e => {
@@ -194,6 +214,8 @@ document.addEventListener('click', e => {
   if (b.dataset.x !== undefined) return extra(b.dataset.x);
   if (b.dataset.pick) { const k = b.dataset.pick; party = party.includes(k) ? party.filter(x => x !== k) : party.length < 4 ? [...party, k] : party; const y = scrollY; home(); scrollTo(0, y); return $('#pick-' + k).focus({ preventScroll: true }); }
   if (b.id === 'begin') return start({ v: VERSION, seed: crypto.getRandomValues(new Uint32Array(1))[0], team: Object.keys(CLASSES).filter(k => party.includes(k)), log: [] });
+  if (b.id === 'teach') return start({ v: VERSION, seed: TUTORIAL.seed, team: TUTORIAL.team, log: [] }, true);
+  if (b.id === 'leave') { home(); return scrollTo(0, 0); }
   if (b.id === 'resume') return start(read());
   if (b.id === 'reallyquit') { extra(''); save = null; store(); return home(); }
   if (b.id === 'again') return home();
