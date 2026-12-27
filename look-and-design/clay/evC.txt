@@ -1,0 +1,133 @@
+# ---------- screens and small pictures
+def icon(bg,gr='#d9b98a',lens=150,at=(0,0,.62),cz=1.5):
+    global SZ; SZ=(480,288); stage(bg=bg,gr=gr,trees=False,lens=lens,at=at,cz=cz,wld='#f2ece4',fst=2.4)
+def die(x,y,z,s,rz=.5,c=WH):
+    e=empty(x,y,z,rz,s); box(0,0,0,.6,.6,.6,c,.13,.008,parent=e)
+    for a,b in((0,0),(-.15,-.15),(.15,.15),(-.15,.15),(.15,-.15)): ball(a,-.3,.3+b,.05,'#c8352e',(1,.35,1),0,parent=e,sub=3)
+    for a,b in((-.13,-.13),(0,0),(.13,.13)): ball(.3,a,.3+b,.05,'#c8352e',(.35,1,1),0,parent=e,sub=3); ball(a,b,.6,.05,'#c8352e',(1,1,.35),0,parent=e,sub=3)
+def evcard(x,y,z,s,rz=0,tilt=-.16):
+    e=empty(x,y,z,rz,s); e.rotation_euler=(tilt,0,rz); box(0,.03,0,.86,.06,1.2,WH,.05,.008,parent=e); box(0,-.01,.05,.76,.06,1.1,'#6d3f9c',.05,.01,parent=e)
+    snake([(0,-.06,.98),(0,-.06,.5)],.085,'#ffd84a',.006,taper=[1.25,.75],parent=e); ball(0,-.06,.27,.095,'#ffd84a',(1,.6,1),.004,parent=e,sub=3)
+def face(x,y,z,r,c,mood):
+    ball(x,y,z,r,c,(1,.32,1),.012); 
+    for q in(-1,1): ball(x+q*r*.32,y-r*.31,z+r*.22,r*.1,IK,(1,.5,1.3),0,sub=3)
+    s_=-1 if mood else 1; b=z-r*(.28 if mood else .42); snake([(x-r*.42,y-r*.27,b),(x,y-r*.32,b+s_*r*.2),(x+r*.42,y-r*.27,b)],r*.055,IK,0)
+def hrt(x,y,z,s,c=RED,parent=None):
+    pts=[]
+    for k in range(40):
+        t=k*2*math.pi/40; pts.append((16*math.sin(t)**3/17*s,(13*math.cos(t)-5*math.cos(2*t)-2*math.cos(3*t)-math.cos(4*t))/17*s))
+    e=empty(x,y,z); e.rotation_euler=(math.pi/2,0,0); e.parent=parent; flat(pts,-.12*s,.34*s,c,.01,.03*s+.004,e)
+def cap(x,y,z,s=1,rz=0,h='cap'):
+    e=empty(x,y,z,rz,s)
+    if h=='cap': lathe(0,0,0,[(0,0),(.3,-.01),(.305,.06),(.25,.2),(.12,.28),(0,.29)],'#c8352e',.02,parent=e); ball(0,-.25,.02,.2,'#a32822',(1.05,.95,.18),.01,parent=e); ball(0,0,.3,.05,'#a32822',parent=e,sub=3)
+    if h=='straw': lathe(0,0,0,[(0,0),(.46,-.02),(.5,.02),(.44,.05),(.27,.05),(.25,.2),(.14,.27),(0,.28)],'#f0c04a',.03,parent=e); snake([(.27*math.cos(a),.27*math.sin(a),.08) for a in(0,1.05,2.1,3.14,4.2,5.24)],.03,'#c8352e',0,parent=e,cyc=True)
+    if h=='hard': lathe(0,0,0,[(0,.0),(.33,-.01),(.35,.02),(.3,.05),(.27,.17),(.15,.27),(0,.28)],'#ff9a2e',.015,parent=e); snake([(0,-.3,.06),(0,-.17,.26),(0,0,.3),(0,.2,.24)],.035,'#e07d14',0,parent=e)
+    if h=='jester':
+        lathe(0,0,0,[(0,.27),(.16,.23),(.27,.14),(.31,.0),(.3,-.02),(0,-.02)][::-1],'#c23a8c',.015,parent=e)
+        for (hx,hz),cc in(((-.52,.07),'#f0b02e'),((.52,.07),'#3f9d8a'),((.05,.59),'#c23a8c')): snake([(hx*.15,0,.07),(hx*.62,0,max(hz,.29)+.06),(hx,0,hz)],.12,cc,.012,taper=[1.35,1,.4],parent=e); ball(hx,0,hz,.062,'#ffd84a',parent=e,sub=3)
+def post(x,y,s,h,rz=0):
+    e=empty(x,y,.08,rz,s); snake([(0,0,0),(.01,0,.85)],.07,'#8a5230',.012,parent=e); snake([(-.27,-.03,.5),(.27,-.03,.53)],.06,'#8a5230',.012,parent=e); cap(x,y,.08+.8*s,s*.85,rz,h)
+    ball(x,y-.12*s,.06,.3*s,'#7a5a44',(1.3,1,.35),.02)
+    for q,c in((-.24,'#ffffff'),(0,'#ffd84a'),(.24,'#f59abb')): ball(x+q*s,y-.36*s,.17,.06*s,c,sub=3); snake([(x+q*s,y-.36*s,.06),(x+q*s,y-.36*s,.15)],.015,'#3f8a3a',0)
+def cableball(cx,cy,cz,r,n=60,lids=None,look=(0,-1,-.2)):
+    C=V((cx,cy,cz)); ball(cx,cy,cz,r*.93,m,lump=.06*r)
+    for k in range(n):
+        ax=V((R.gauss(0,1),R.gauss(0,1),R.gauss(0,1))).normalized(); u=ax.orthogonal().normalized(); w=ax.cross(u); a0=R.uniform(0,6); snake([tuple(C+(u*math.cos(a0+j*.5)+w*math.sin(a0+j*.5))*r*R.uniform(.97,1.04)) for j in range(8)],r*R.uniform(.05,.075),{4:'#c0322a',11:'#3b6fb8',18:'#e0a020',25:'#c0322a',33:'#3b6fb8',41:'#e0a020'}.get(k,m),.01)
+    for q,rr in((-.36,.24),(.36,.32)):
+        p=V((cx+q*r,cy-r*.86,cz+.18*r))
+        if lids: 
+            ball(*p,rr*r,clay('#e9dfc9',.35,.4),lump=.01); 
+            for d in(-1,1): snake([(p.x-.13*r,p.y-rr*r*.98,p.z-d*.13*r),(p.x+.13*r,p.y-rr*r*.98,p.z+d*.13*r)],.035*r,IK,0)
+        else: eye(p,rr*r,look)
+H4=(('#c8352e',SK[3],'cap','#4a2a1c'),('#2f8f7a',SK[1],'bun','#cfc9c4'),('#f0b02e',SK[0],'jester','#4a2a1c'),('#f0a52e',SK[2],'straw','#8a4a24'))
+def p4(k,x,y,s,rz=0,arms='down',mood=0,z=.1): a=H4[k]; return person(x,y,z,a[0],a[1],a[2],hair=a[3],s=s,rz=rz,arms=arms,mood=mood)
+if which=='i_eat':
+    icon('#7cc48a'); lathe(0,-.1,.1,[(0,0),(.22,0),(.5,.2),(.62,.44),(.56,.44),(.4,.24),(0,.2)],'#3f78cf',.012); ball(0,-.1,.46,.52,'#d98a3a',(1,1,.14),.01)
+    for x,y in((-.2,-.25),(.18,-.2),(0,.05)): cube(x,y,.47,GRN,.2)
+    snake([(.35,.0,.5),(.72,.05,.95),(.85,.05,1.1)],.04,'#c9ced6',.003); cube(-.95,-.2,.08,GRN,.3); cube(.98,-.3,.08,GRN,.3)
+if which=='i_die':
+    icon('#f0b84a'); die(-.35,0,.09,1.25,.45); 
+    for x,z,c in((.55,.08,GRN),(.9,.08,RED),(.72,.39,GRN)): cube(x,-.1,z,c,.3)
+if which=='i_event':
+    icon('#8f78cc'); evcard(0,0,.1,.95); 
+    for q in(-1,1): 
+        for a in(-.4,0,.4): snake([(q*.62,.1,.68+a*.7),(q*.86,.1,.68+a*1.2)],.035,'#ffd84a',0)
+if which=='i_choose':
+    icon('#6fbdea','#7fc455',lens=120,at=(0,0,.72))
+    for k in range(4): p4(k,-1.02+k*.68,0,.82,(1.5-k)*.12,mood=0)
+if which=='i_act':
+    icon('#e8905a','#7fc455'); pack(-.5,0,.1,1.05,.2); snake([(.35,-.1,.12),(.82,.0,.98)],.055,'#c98a4e',.006); e=empty(.82,0,.98,0); e.rotation_euler=(0,.5,0); box(0,0,-.12,.62,.24,.26,'#6b7380',.06,.008,parent=e)
+if which=='i_night':
+    icon('#2f3a70','#5a6a7a'); evcard(-.15,0,.1,.95,.15); glow(ball(.95,.6,1.12,.2,'#ffe9b0',(1,.4,1),.01),'#ffe9b0',.6); [glow(ball(x,.8,z,.025,'#fff6d8',lump=0,sub=2),'#fff6d8',1) for x,z in((-1.05,1.1),(-.8,.75),(.6,.75),(.62,1.3),(1.15,.7))]
+if which=='i_end':
+    icon('#d98a9a','#7fc455',lens=130,at=(0,0,.68)); e=hut(-.55,.35,1.5,1.2,.85,'#f6dfbe','#3f78cf',z=.08,rot=-.75); e.scale=(.62,)*3; e=p4(0,.4,-.25,.72,-1.1,mood=9); pack(.55,.06,.42,.5,-1.1); p4(3,.98,0,.72,-1.1)
+if which=='i_it':
+    icon('#27305e','#46506a',lens=130,at=(0,0,.7)); cableball(0,.5,.62,.72,40); 
+    for x,h in((-1.15,.75),(1.15,.8)): tree(x,.3,.05,h,'#2f6e58')
+if which=='i_actions':
+    icon('#e8905a','#7fc455',lens=130,at=(0,0,.6)); pack(0,0,.1,.85); box(-.95,.1,.1,.7,.8,.16,'#8a5230',.04,.01,rot=.25); box(-.95,.05,.25,.62,.72,.13,WH,.05,.01,rot=.25); box(-.98,-.05,.34,.66,.5,.1,'#3f78cf',.05,.012,rot=.25); snake([(.75,-.1,.12),(1.1,.0,.72)],.045,'#c98a4e',.006); e=empty(1.1,0,.72); e.rotation_euler=(0,.5,0); box(0,0,-.1,.46,.2,.2,'#6b7380',.05,.008,parent=e)
+if which=='i_coins':
+    icon('#5fb0a8'); die(-.62,.05,.09,1.0,.4)
+    for x,z,c in((.3,.48,'#ffd84a'),(.92,.48,'#ffd84a')): 
+        lathe(x,0,z,[(0,-.05),(.3,-.05),(.33,0),(.3,.05),(0,.05)],'#e8b02a',.006,rot=(1.4,0,.0)); star(x,-.09,z,.17,'#fff0a0')
+if which=='i_fight':
+    icon('#c9503c','#7a8f45',lens=130,at=(0,0,.68)); robot(.72,.1,.72,-.45,arm='claw'); p4(0,-.72,-.05,.8,.8,arms=('down','hold')); up('knife',-.05,-.35,.72,.3,.35)
+if which=='i_build':
+    icon('#e8b45a','#7fc455',lens=130,at=(0,0,.68)); e=hut(.5,.35,1.5,1.2,.85,'#f6dfbe','#dc4a3c',z=.08,rot=-.75); e.scale=(.66,)*3; person(-.55,-.1,.1,'#f4c542',SK[3],'hard',s=.8,rz=.4,arms=('down','hold')); cube(-1.12,-.15,.08,BRN,.28); cube(-.05,-.42,.08,BRN,.26)
+if which=='i_mood':
+    icon('#e8b8c8'); face(-.55,0,.62,.46,'#ffd23a',1); face(.55,0,.62,.46,'#6fa8e8',0)
+if which=='i_heal':
+    icon('#8fd0b8'); hrt(-.28,0,.66,.52); cube(.72,-.1,.08,RED,.36)
+if which=='i_dead':
+    icon('#8f9ac0','#7a9a68'); post(-.45,.1,1.0,'cap',.1); pack(.75,-.1,.08,.6,-.3); up('handgun',.62,-.5,.24,.2,.1)
+if which=='i_empty':
+    icon('#a9a2b8','#a98a6a',lens=158,at=(0,0,.14),cz=5.5)
+    for x,c in((-.8,GRN),(0,RED),(.8,BRN)):
+        box(x,0,.09,.68,.5,.06,'#c98a4e',.02,.006); [box(x+a,b,.09,w,d,.2,'#8a5230',.03,.006) for a,b,w,d in((0,-.25,.72,.08),(0,.25,.72,.08),(-.33,0,.08,.5),(.33,0,.08,.5))]; ball(x,-.31,.2,.06,c,lump=0,sub=3)
+if which=='basics':
+    SZ=(640,900); stage(bg='#33457e',gr='#5f9a4a',trees=False,lens=92,at=(0,0,2.25),cz=2.6,key=420,wld='#8f9ad8'); cableball(0,1.7,3.35,1.35,80,look=(0,-1,-.75))
+    for q in(-1,1):
+        snake([(q*1.15,1.5,2.9),(q*2.0,1.0,2.5),(q*2.05,.5,1.5),(q*1.75,.2,.75)],.17,m,.02,taper=[1.1,1,.95,.8])
+        for k in range(4): snake([(q*1.75,.2,.8),(q*(1.95-.22*k),-.15,.55),(q*(1.95-.24*k),-.25,.2)],.075,m,.008,taper=[1.1,1,.6])
+        snake([(q*.7,1.4,4.45),(q*1.0,1.3,4.85)],.05,m,.004); lamp(V((q*1.0,1.3,4.85)),(q*.3,0,1),.09,('#ff4a3a','#4dff6e')[q>0])
+    for x,y,h in((-1.35,1.0,1.0),(1.35,1.05,1.0),(-.6,1.35,.9),(.65,1.4,.95)): tree(x,y,.05,h,'#2f6e58')
+    fire(0,-.75,.1,.95); pt(0,-1.0,.75,(1,.6,.25),50)
+    for k,(x,y,rz) in enumerate(((-1.15,-.65,.5),(-.55,-.25,.2),(.55,-.25,-.2),(1.15,-.65,-.5))): p4(k,x,y,.88,rz,mood=0)
+if which=='win1':
+    SZ=(1440,900); stage(bg='#ffc46a',gr='#7fc455',trees=False,lens=84,at=(0,0,1.3),cz=1.9,key=560,wld='#fff0d0',fst=2.4)
+    glow(ball(0,3.2,1.55,1.15,'#ffe07a',(1,.3,1),.02),'#ffd45e',.6)
+    for k in range(11): a=k*math.pi/10; snake([(1.35*math.cos(a),3.3,1.55+1.35*math.sin(a)),(1.75*math.cos(a),3.3,1.55+1.75*math.sin(a))],.07,'#ffe9a0',.006)
+    cableball(0,.35,.42,.95,64,lids=True)
+    for q in(-1,1): snake([(q*.9,.2,.4),(q*1.4,-.2,.14),(q*1.8,-.5,.13),(q*2.05,-.35,.13)],.1,m,.01); 
+    plug(V((1.5,-.95,.16)),(1,-.25,.0),.5); snake([(.7,-.4,.15),(1.1,-.75,.13),(1.45,-.93,.15)],.05,m,.004)
+    p4(2,-.33,.35,.72,.1,'up',9,z=1.28); p4(0,.36,.35,.72,-.1,'up',9,z=1.27); p4(1,-1.38,-.25,.8,.3,'up',9); p4(3,1.35,-.15,.8,-.3,'up',9)
+    for x,y,h in((-2.1,1.6,1.0),(2.15,1.6,1.0),(-1.6,2.2,1.1),(1.7,2.2,1.1)): tree(x,y,0,h,'#3f9d5a')
+    for k in range(26): x=R.uniform(-2.1,2.1); ball(x,R.uniform(-.6,.6),R.uniform(1.7,2.6),.035,R.choice(['#d2281f','#3b6fb8','#4fb84f','#ffffff','#e2685f']),(1,.4,1),0,sub=2)
+if which=='win2':
+    SZ=(1440,900); stage(bg='#e8a08a',gr='#7a9a5a',trees=False,lens=84,at=(0,0,1.25),cz=1.9,key=460,wld='#ffd8c8',fst=2.4)
+    glow(ball(.2,3.4,.95,.8,'#ffd890',(1,.3,1),.02),'#ffc870',.5); fire(.0,-.55,.1,.85); pt(0,-.9,.7,(1,.65,.3),22)
+    p4(0,-.62,-.35,.86,.75,('down','down')); p4(3,.62,-.35,.86,-.75,('down','down'))
+    post(-1.55,.25,.9,'jester',.15); post(1.55,.25,.9,'hard',-.15)
+    e=hut(-.8,1.6,1.5,1.2,.85,'#f6dfbe','#dc4a3c',z=.0,rot=-.75); e.scale=(.75,)*3; e=hut(.95,1.7,1.5,1.2,.85,'#d9c4a0','#7a6a78',z=-.05,rot=-2.2); e.scale=(.72,)*3; e.rotation_euler=(.08,.13,-2.2)
+    for x,y,h in((-2.1,1.5,.95),(2.2,1.5,.95)): tree(x,y,0,h,'#4a7a5a')
+if which=='lose1':
+    SZ=(1440,900); stage(bg='#4a5680',gr='#c8d0e4',trees=False,lens=84,at=(0,0,1.2),cz=1.9,key=260,wld='#8f9cd0',fst=2.4)
+    for a in(0,1.05,2.1): d=V((math.cos(a),math.sin(a),0))*.32; snake([(-d.x,-.5-d.y,.12),(d.x,-.5+d.y,.19)],.065,'#2e2628',.012)
+    for k in range(10): a=k*.628; ball(.46*math.cos(a),-.5+.42*math.sin(a),.12,.09,'#8d8f9c',sub=3)
+    for k in range(5): ball(.07*math.sin(k*1.7),-.5,.45+.27*k,.07+.03*k,'#9aa4c4',lump=.01,sub=3)
+    for (x,y),h in zip(((-1.45,-.35),(-.85,.25),(.85,.25),(1.45,-.35)),('cap','straw','jester','hard')):
+        lathe(x,y,.06,[(0,0),(.27,0),(.28,.3),(.25,.36),(0,.36)],'#8a6248',.02); cap(x,y,.43,.85,R.uniform(-.3,.3),h)
+    e=hut(-1.2,1.5,1.5,1.2,.8,'#a9a4b0','#5a5470',z=-.05,rot=-.9); e.rotation_euler=(.1,.2,-.9); e.scale=(.85,)*3; e=hut(1.25,1.6,1.5,1.2,.8,'#a9a4b0','#5a5470',z=-.1,rot=-2.3); e.rotation_euler=(-.12,.1,-2.3); e.scale=(.8,)*3
+    for x,y,h in((-2.2,1.7,1.0),(2.25,1.7,1.0),(0,2.4,1.1)): tree(x,y,0,h,'#7f93b8')
+    for k in range(60): ball(R.uniform(-2.2,2.2),R.uniform(-1.2,1.2),R.uniform(.3,2.6),R.uniform(.018,.034),'#ffffff',lump=0,sub=2)
+if which=='lose2':
+    SZ=(1440,900); stage(bg='#8a2a2e',gr='#4a3a40',trees=False,lens=84,at=(0,0,1.25),cz=1.7,key=380,wld='#c08090',fst=2.4)
+    cableball(0,1.0,1.45,1.05,90,look=(0,-1,-.12)); snake([(-.5,-.02,1.05),(-.2,-.12,.88),(.2,-.12,.88),(.5,-.02,1.05)],.05,'#d2281f',.003)
+    for k in range(6): a=-.4+k*.16; lathe(a,-.11,.95-.05*(1-abs(a)*2),[(0,.04),(.05,.03),(.025,-.08),(0,-.13)],'#e9dfc9',0,seg=12)
+    for q in(-1,1):
+        snake([(q*.9,.9,1.6),(q*1.65,.4,2.05),(q*1.85,-.2,1.3),(q*1.45,-.5,.72)],.17,m,.015,taper=[1.1,1,.95,.85])
+        for k in range(4): b=(k-1.5)*.24; snake([(q*1.45,-.5,.78),(q*1.4+b*1.2,-.85,.72),(q*1.35+b*1.5,-.98,.32)],.075,m,.006,taper=[1.1,1,.55])
+        snake([(q*.5,.9,2.35),(q*.75,.8,2.55)],.04,m,0); lamp(V((q*.75,.8,2.55)),(q*.3,0,1),.07,('#ff4a3a','#4dff6e')[q>0])
+        e=hut(q*1.35,-.35,1.5,1.2,.7,'#d9c4a0',('#dc4a3c','#3f78cf')[q>0],z=.03,rot=-.8 if q<0 else -2.3); e.scale=(.5,)*3; e.rotation_euler=(.12*q,.16,e.rotation_euler.z)
+    cap(-.3,-1.1,.09,.6,.3,'cap'); cap(.35,-1.0,.09,.6,-.2,'straw')
+    for x,y,h in((-2.2,1.5,1.0),(2.25,1.5,1.0)): tree(x,y,0,h,'#3a2a30')

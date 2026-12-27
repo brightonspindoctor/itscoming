@@ -1,0 +1,4 @@
+sc.render.engine='CYCLES'; sc.cycles.device='CPU'; sc.cycles.samples=spp; sc.cycles.use_denoising=True; sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=.03; sc.cycles.max_bounces=5
+sc.view_settings.view_transform='Standard'; sc.view_settings.exposure=float(sys.argv[5]) if len(sys.argv)>5 else -.35
+sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_mode='RGB'; sc.render.filepath=out
+bpy.ops.render.render(write_still=True)
