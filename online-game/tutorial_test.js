@@ -10,8 +10,8 @@ async function play(seed) {
     const s = T.steps[i]; need(s, 'the month has more steps than the tutorial');
     for (const id of s.allow) need(r.opts.some(o => o.id === id && !o.off), `can’t choose ${id}`);
     if (i === 2) need(c?.id === 'dogs' && game.power('all') === 6, 'should be the wild dogs, with 6 attack');
-    if (i === 9) need(c?.id === 'green' && c.coins?.length === 2 && c.ok, 'first card should be food, won on 2 coins');
-    if (i === 11) need(c?.die >= 3 && c.die <= 5, 'second card should need 2 coins');
+    if (i === 9) need(c?.id === 'green' && c.die === 5 && c.coins?.length === 2 && c.ok, 'first card should be food, won on 2 coins');
+    if (i === 11) need(c?.id === 'red' && c.die === 5, 'second card should be 5 healing');
     if (i === 12) need(c?.ok === false && r.kind === 'people', 'second card should end in 1 damage');
     if (i === 14) need(g.cube.brown === 1 && g.cube.red, 'should have 1 brick and some healing');
     if (i === 20) need(game.done('lodgings') && !g.cube.brown, 'Lodgings should be built, with no bricks left');

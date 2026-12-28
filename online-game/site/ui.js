@@ -30,8 +30,7 @@ const io = {
     if (replay < save.log.length) return;
     if (name === 'die' || name === 'coins') {
       rollingNow = name; draw();
-      const imgs = [...document.querySelectorAll('.luck img')];
-      for (let i = 0; i < 6 && !CALM; i++) { if (name === 'die') imgs[0] && (imgs[0].src = `img/die${1 + (i * 2 + data) % 6}.png`); await wait(110); }
+      if (!CALM) await (name === 'die' ? rollDie() : flipCoins(data));
       rollingNow = null; draw(); await wait(name === 'die' ? 350 : 500);
     } else if (name === 'cubes') { bump = data; draw(); await wait(450); bump = {}; }
     else if (name === 'smash' || name === 'hurt') { draw(); const s = $('#sheet'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake'); await wait(350); }
@@ -39,6 +38,49 @@ const io = {
     else draw();
   },
 };
+
+// ---------- the die and the coins. Each is a strip of clay frames made by gen_luck.py, moved along as it plays.
+const DIE_FRAMES = 15, COIN_FRAMES = 16; // a die strip ends on its number. The coin strip is one full turn: smile first, plug halfway
+const frame = (i, n) => `background-position-x:${i / (n - 1) * 100}%`;
+const token = (kind, pic, i, n, label, hide) => `<span class="token ${kind}" role="img" aria-label="${label}" ${hide ? 'style="opacity:0"' : ''}><i></i><b style="background-image:url(img/${pic}.webp);background-size:${n * 100}% 100%;${frame(i, n)}"></b></span>`;
+const dieToken = (n, moving) => token('die', 'roll' + n, moving ? 0 : DIE_FRAMES - 1, DIE_FRAMES, moving ? 'Rolling' : 'You rolled ' + n, moving);
+const coinToken = (heads, moving) => token('coin', 'coin', moving || heads ? 0 : COIN_FRAMES / 2, COIN_FRAMES, moving ? 'Flipping' : heads ? 'Smile' : 'Plug', moving);
+const strips = {};
+const ready = pic => Promise.race([(strips[pic] ||= Object.assign(new Image(), { src: `img/${pic}.webp` })).decode().catch(() => {}), wait(1500)]);
+function animate(el, ms, delay, at) { // at(t) gives the frame, how far from its place, and how high above the table (px)
+  const [shadow, pic] = el.children;
+  return new Promise(done => {
+    let from;
+    const tick = now => {
+      from ??= now + delay; const t = Math.min(1, (now - from) / ms);
+      if (!el.isConnected) return done();
+      if (t >= 0) {
+        const { i, n, x = 0, up } = at(t); el.style.opacity = 1;
+        pic.style.backgroundPositionX = i / (n - 1) * 100 + '%'; pic.style.transform = `translate(${x}px,${-up}px) scale(${1 + up / 420})`;
+        shadow.style.transform = `translateX(${x + up * .12}px) scale(${1 - Math.min(.5, up / 220)})`; shadow.style.opacity = 1 - Math.min(.75, up / 150);
+      }
+      t < 1 ? requestAnimationFrame(tick) : done();
+    };
+    requestAnimationFrame(tick);
+  });
+}
+const showLuck = () => { const l = $('.luck'), r = l && l.getBoundingClientRect(); if (r && (r.top < 170 || r.bottom > innerHeight - 10)) l.scrollIntoView({ block: 'center' }); return l; };
+const hop = (t, a, b, h) => { const u = (t - a) / (b - a); return u > 0 && u < 1 ? 4 * h * u * (1 - u) : 0; };
+async function rollDie() { // in from the left edge of the card, two bounces, then it settles
+  const el = showLuck()?.querySelector('.die'); if (!el) return;
+  await ready('roll' + game.G.card.die);
+  const far = el.getBoundingClientRect().right - $('#sheet').getBoundingClientRect().left;
+  await animate(el, 1150, 0, t => ({ i: Math.min(DIE_FRAMES - 1, Math.round(t * (DIE_FRAMES - 1))), n: DIE_FRAMES, x: -far * (1 - t) ** 1.8, up: hop(t, -.3, .3, 58) + hop(t, .3, .62, 26) + hop(t, .62, .82, 7) }));
+}
+async function flipCoins(faces) { // tossed one after another, so the last one keeps you waiting
+  const els = [...(showLuck()?.querySelectorAll('.coin') || [])];
+  await ready('coin');
+  await Promise.all(els.map((el, k) => animate(el, 950, k * 260, t => {
+    const air = Math.min(1, t / .84), turns = COIN_FRAMES * 3 + (faces[k] ? 0 : COIN_FRAMES / 2);
+    return { i: Math.round(air * turns) % COIN_FRAMES, n: COIN_FRAMES, up: hop(t, 0, .84, 120) + hop(t, .84, 1, 9) };
+  })));
+}
+
 function answer(id) { if (!pending || pending.req.opts.some(o => o.id === id && o.off)) return; const p = pending; pending = null; save.log.push(id); replay = save.log.length; store(); p.res(id); }
 
 // ---------- the tutorial. Its words are in tutorial.js. It never touches your saved game.
@@ -52,7 +94,7 @@ function point() { // mark what to tap, and bring it into view
 
 async function start(s, teach) {
   tut = teach ? {} : null; document.body.classList.toggle('teaching', !!tut); save = s; replay = 0; game = createGame(s.seed, s.team, io); built = ''; lastCard = null; pending = null;
-  store();
+  store(); ['coin', 1, 2, 3, 4, 5, 6].forEach(k => ready(k === 'coin' ? k : 'roll' + k));
   $('#start').hidden = true; $('#over').hidden = true; $('#top').hidden = $('#play').hidden = false; scrollTo(0, 0);
   const mine = game;
   try { const r = await game.run(); if (mine === game) theEnd(r); }
@@ -143,7 +185,12 @@ function drawCard(G) {
     h += `<div class="body"><h2>${c.title}</h2>${c.flavour ? `<p class="flav">${c.flavour}</p>` : ''}${c.text && c.text !== 'Make one trade.' ? `<p>${c.text}</p>` : ''}`;
     if (c.phases) h += `<div class="ph">${c.phases.map((t, i) => `<div class="${i === c.phase ? 'now' : i < c.phase ? 'past' : ''}"><b>${'ABC'[i]}</b><span>${t}</span></div>`).join('')}</div>`;
     const rd = rollingNow === 'die', rc = rollingNow === 'coins';
-    if (c.die || c.coins) h += `<div class="luck">${c.die ? `<img class="${rd ? 'rolling' : ''}" src="img/die${c.die}.png" alt="${rd ? 'Rolling' : 'You rolled ' + c.die}">` : ''}${c.coins && !rd ? c.coins.map((x, i) => `<img class="${rc ? 'flipping' : ''}" style="animation-delay:-${i * .09}s" src="img/${rc ? (i % 2 ? 'heads' : 'tails') : x ? 'heads' : 'tails'}.png" alt="${rc ? 'Flipping' : x ? 'Smile' : 'Plug'}">`).join('') : ''}</div>`;
+    const die = c.die ? dieToken(c.die, rd) : '', coins = c.coins && !rd ? c.coins.map(x => coinToken(x, rc)).join('') : '';
+    if (c.kind === 'supply') { // the two steps stay on the card: roll first, then flip
+      const slots = c.die === 6 && !rd ? 3 : 2, free = c.ok && !c.coins;
+      h += `<div class="luck steps"><div class="${c.die && !rd ? '' : 'now'}"><h3>1. Roll<br>${{ weapon: 'Which one?', brown: 'How many coins?' }[c.id] || 'How many?'}</h3><p>${die || '<span class="slot die"></span>'}</p></div>
+        <div class="${c.die && !rd && c.ok === undefined ? 'now' : ''}"><h3>2. Flip<br>Help or hurt?</h3><p>${coins || (free ? 'No flip needed' : '<span class="slot coin"></span>'.repeat(slots))}</p></div></div>`;
+    } else if (die || coins) h += `<div class="luck">${die}${coins}</div>`;
     if (c.kind === 'supply') {
       if (c.found && !rd) h += `<p class="q">You found: ${c.found}. ${c.why || (c.ok === undefined ? 'Now see if it helps or hurts you.' : '')}</p>`;
       h += `<div class="res"><div class="${c.ok === true ? 'yes' : c.ok === false ? 'off' : ''}"><b>Same:</b> ${c.good}</div><div class="${c.ok === false ? 'no' : c.ok ? 'off' : ''}"><b>Different:</b> ${c.bad}</div></div>`;
@@ -157,9 +204,10 @@ function drawCard(G) {
     const n = req.opts.length, grid = n > 2 && ['people', 'cubes', 'buildings'].includes(req.kind);
     h += `<div class="opts ${grid ? 'grid' : ''}">${req.opts.map((o, i) => `<button class="opt ${n === 1 ? 'main' : o.quiet ? 'quiet' : ''}" id="o-${i}" data-a="${o.id}" ${o.off ? 'disabled' : ''}>${o.who ? `<span class="face" style="${face(o.who.cls)}"></span>` : ''}${o.cube ? cubeImg(o.cube, 'cb') : ''}<span>${o.label}${o.who && o.who.mx ? ' ' + hearts(o.who.hp, o.who.mx) : ''}${o.sub ? `<small>${o.sub}</small>` : ''}</span></button>`).join('')}</div>`;
   }
+  s.style.minHeight = rollingNow ? s.offsetHeight + 'px' : ''; // hold still while the die or coins are moving
   s.className = req && req.opts.length > 4 ? 'wide' : ''; s.innerHTML = h + '</div>';
   if (c !== lastCard) { lastCard = c; $('#veil').scrollTop = 0; if (c) s.classList.add('pop'); }
-  if (req) { const b = s.querySelector('.opt.main'); (b || s).focus({ preventScroll: true }); if (b) { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight) b.scrollIntoView({ block: 'end' }); } $('#live').textContent = [c && c.title, c && c.lines.length && c.lines[c.lines.length - 1].t, req.q, tut && tut.say].filter(Boolean).join('. '); }
+  if (req) { const b = s.querySelector('.opt.main'); (b || s).focus({ preventScroll: true }); if (b) { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight || s.offsetHeight + 84 > innerHeight) $('#veil').scrollTop = 1e5; } $('#live').textContent = [c && c.title, c && c.lines.length && c.lines[c.lines.length - 1].t, req.q, tut && tut.say].filter(Boolean).join('. '); }
 }
 function draw() {
   if (!game) return; const G = game.G, f = document.activeElement?.id;
@@ -198,7 +246,7 @@ function extra(what) {
   if (what === 'taught') h = `<h2>${TUTORIAL.end.title}</h2><p>${TUTORIAL.end.text}</p><ul>${TUTORIAL.end.list.map(t => `<li>${t.replace(/^[^:]+:/, '<b>$&</b>')}</li>`).join('')}</ul>`;
   if (what === 'rules') h = `<h2>How to play</h2><div class="two">
     <div><h3>Each month</h3><ol><li>Everyone eats 1 food.</li><li>Roll the boon die and pull that many cubes from the bag.</li><li>Spring, summer and winter: draw an event card.</li><li>Choose who goes scavenging.</li><li>Everyone who stayed takes one action.</li><li>Fall and winter: draw an event card while the scavengers are still out.</li><li>Everyone comes home.</li></ol></div>
-    <div><h3>Scavenging</h3><p>Draw a card for each person. Roll for how many, then see if it helps or hurts you. 1 or 2: it’s yours. 3 to 5: flip 2 coins. 6: flip 3. If they all match it helps, and if not it hurts.</p></div>
+    <div><h3>Scavenging</h3><p>Draw a card for each person. Each card has two steps.</p><ol><li>Roll the die to see how many you find.</li><li>Flip coins to see if they help or hurt you. All the same helps, and different hurts.</li></ol><p>If you roll 1 or 2, you don’t need to flip. For 3 to 5, flip 2 coins. For a 6, flip 3.</p></div>
     <div><h3>Actions at camp</h3><ul><li>Rest: your mood goes high and you can heal 1. It’s free with Lodgings, or 1 healing cube without.</li><li>Build: 1 brick to start, and 2 build actions to finish.</li></ul><p>Free skills don’t use up an action.</p></div>
     <div><h3>Fighting</h3><p>Add up your weapons and take off that many hearts. Take 1 damage for each heart left, then attack again. At camp, a building can soak up a whole attack, and then it’s gone.</p></div>
     <div><h3>Mood</h3><p>Low mood means you can’t scavenge. Resting, the Joker or a Common room will fix it. When someone dies, two moods go low.</p></div>

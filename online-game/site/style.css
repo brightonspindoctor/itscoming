@@ -91,12 +91,19 @@ button:focus-visible,#sheet:focus-visible{outline:4px solid #2a5fa8;outline-offs
 #sheet .body{padding:16px 20px 20px;display:flex;flex-direction:column;gap:10px}
 #sheet h2{font-size:42px;color:var(--c,var(--ink))}
 .flav{font-style:italic}
-.luck{display:flex;gap:6px;justify-content:center;align-items:center;min-height:92px}
-.luck img{width:96px;height:96px;margin:-8px}
-.rolling{animation:tumble .28s linear infinite}
-.flipping{animation:flip .3s linear infinite}
-@keyframes tumble{50%{transform:translateY(-16px) rotate(180deg)}to{transform:rotate(360deg)}}
-@keyframes flip{50%{transform:translateY(-20px) scaleY(.08)}}
+.luck{display:flex;gap:6px;justify-content:center;align-items:center;min-height:104px}
+.token,.slot{position:relative;flex:none;width:var(--w);height:var(--w)}
+.die{--w:88px}.coin{--w:80px}
+.token b,.token i{position:absolute;display:block;will-change:transform}
+.token b{inset:0}.die b{inset:-14%}
+.token i{left:12%;right:6%;top:62%;height:40%;border-radius:50%;background:radial-gradient(closest-side,rgba(70,35,20,.5),transparent)}
+.slot{border:3px dashed #d3ae84;border-radius:50%;transform:scale(.8)}.slot.die{border-radius:20px}
+#sheet:has(.steps) .art{height:clamp(110px,18vh,220px)}
+.steps{display:grid;grid-template-columns:2fr 3fr;align-items:stretch;gap:8px}
+.steps>div{background:#fbe9cb;border-radius:16px;padding:9px 6px 5px;text-align:center;border:3px solid transparent}
+.steps>.now{border-color:#e0a13c}
+#sheet .steps h3{font:800 15px/1.2 Nunito,'Trebuchet MS',sans-serif}
+.steps p{display:flex;justify-content:center;align-items:center;min-height:92px;font-weight:700}
 .res{display:grid;gap:6px}
 .res div{background:#f6e3c0;border-radius:12px;padding:7px 12px}
 .res .yes{background:#23733f;color:#fff}.res .no{background:#b52d25;color:#fff}.res .off{opacity:.55}
@@ -189,6 +196,7 @@ button:focus-visible,#sheet:focus-visible{outline:4px solid #2a5fa8;outline-offs
   #bar{padding:8px 0 10px;gap:8px 12px}#bar .txt p:not(.state){display:none}#bar h2{font-size:26px}#bar .main{flex:1 1 auto}
   .tag.dim,.tag.gunc{display:none}
   #sheet .body{padding:14px 16px 16px}#veil{padding-top:92px}
+  .steps{grid-template-columns:2fr 3.4fr;gap:6px}.steps .die{--w:76px}.steps .coin{--w:60px}#sheet .steps h3{font-size:14px}.steps p{min-height:80px}
   .opts.grid,.pick{grid-template-columns:1fr 1fr}
   .opts.grid .quiet{grid-column:1/-1}
   .opt .face{width:42px;height:42px}
