@@ -16,9 +16,9 @@ function bot(err){return async(req,G)=>{const o=req.opts.filter(x=>!x.off);if(!o
  if(has('people')){const n=+req.q[0];return n>=2&&ids.length>1?ids[ids.length-1]:'people';}
  return pick(ids.filter(i=>i!=='cancel').length?ids.filter(i=>i!=='cancel'):ids);}}
 const C=['hunter','teacher','joker','healer','farmer','builder'];
-(async()=>{for(const err of[.25,1]){let w=0,N=+process.argv[2]||3000,early=0,q=0;const its={},ev={},sup={};for(let g=0;g<N;g++){const t=C.slice().sort(()=>Math.random()-.5).slice(0,4);let k=0;const b=bot(err);
- const log=[];const seed=(Math.random()*2**32)>>>0;const game=createGame(seed,t,{ask:async(r,G)=>{if(++k>5000)throw Error('loop '+r.q+JSON.stringify(r.opts));const a=await b(r,G);log.push(a);return a;},fx:async(n,d)=>{if(n==='card')ev[d]=1;}});
+(async()=>{for(const mode of['normal','hard'])for(const err of[.25,1]){let w=0,N=+process.argv[2]||3000,early=0,q=0;const its={},ev={},sup={};for(let g=0;g<N;g++){const t=C.slice().sort(()=>Math.random()-.5).slice(0,4);let k=0;const b=bot(err);
+ const log=[];const seed=(Math.random()*2**32)>>>0;const game=createGame(seed,t,{ask:async(r,G)=>{if(++k>5000)throw Error('loop '+r.q+JSON.stringify(r.opts));const a=await b(r,G);log.push(a);return a;},fx:async(n,d)=>{if(n==='card')ev[d]=1;}},mode);
  let r;try{r=await game.run();}catch(e){console.log(seed,t,log.slice(-6));throw e;}
  q+=k;w+=r.win;if(!game.G.it)early++;else{const i=its[game.G.it]??=[0,0];i[0]++;i[1]+=r.win;}
- if(g<40){let i=0;const g2=createGame(seed,t,{ask:async()=>log[i++],fx:async()=>{}});const r2=await g2.run();if(JSON.stringify(g2.G)!==JSON.stringify(game.G))throw Error('replay differs');}}
- console.log('err',err,'win',(100*w/N).toFixed(0)+'%','lost early',(100*early/N).toFixed(1)+'%','answers per game',(q/N).toFixed(0),Object.entries(its).map(([k,[n,x]])=>k+' '+(100*x/n).toFixed(0)).join(', '),'events seen',Object.keys(ev).length);}})();
+ if(g<40){let i=0;const g2=createGame(seed,t,{ask:async()=>log[i++],fx:async()=>{}},mode);const r2=await g2.run();if(JSON.stringify(g2.G)!==JSON.stringify(game.G))throw Error('replay differs');}}
+ console.log(mode,'err',err,'win',(100*w/N).toFixed(0)+'%','lost early',(100*early/N).toFixed(1)+'%','answers per game',(q/N).toFixed(0),Object.entries(its).map(([k,[n,x]])=>k+' '+(100*x/n).toFixed(0)).join(', '),'events seen',Object.keys(ev).length);}})();

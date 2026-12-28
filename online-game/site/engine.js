@@ -5,7 +5,7 @@ if (typeof module !== 'undefined') Object.assign(globalThis, require('./data.js'
 class GameOver extends Error {}
 const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + 's')}`;
 
-function createGame(seed, team, io) {
+function createGame(seed, team, io, mode = 'normal') {
   // ---------- luck
   let r = seed >>> 0;
   const rnd = () => { r = (r + 0x6D2B79F5) >>> 0; let t = r; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -467,7 +467,9 @@ function createGame(seed, team, io) {
     const mouths = alive().length + G.S + G.So, need = Math.max(0, mouths - (done('food') ? 1 : 0));
     if (G.cube.green >= need) { spend('green', need); note(`${plural(mouths, 'person eats', 'people eat')}: ${plural(need, 'food cube')}${done('food') ? ' (1 saved by the Food store)' : ''}.`); }
     else { note(`You need ${need} food and only have ${G.cube.green}. Everyone goes hungry and loses 1 health, but nobody dies of it.`, 'bad'); spend('green', G.cube.green); for (const p of alive()) if (p.hp > 1) p.hp--; }
-    note(`The boon die gives you ${list(await pullBlind(await roll('Roll the boon die')))}.`, 'good');
+    const free = MODES[mode].freeCubes;
+    if (free === 'die') note(`The boon die gives you ${list(await pullBlind(await roll('Roll the boon die')))}.`, 'good');
+    else note(`Your free cube${free === 1 ? '' : 's'} this month: ${list(await pullBlind(free))}.`, 'good');
     await tell(se.startEvent ? 'Draw an event card' : 'Plan the month');
     if (se.startEvent) await event('all');
     arm('all'); G.card = null; await perks();

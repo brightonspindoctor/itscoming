@@ -47,6 +47,13 @@ const TURN = [
   { name: 'Death and training', pic: 'c_survivor.jpg',   text: 'If someone has died, a Survivor takes their place and starts training.' },
 ];
 
+// Picked on the start screen. freeCubes is what you get each month: 'die' rolls the boon die, a number is that many cubes.
+// step replaces the boon roll in TURN. Event cards that roll the boon die are the same in both.
+const MODES = {
+  normal: { name: 'Normal', freeCubes: 'die', does: 'Roll the die every month for 1 to 6 free cubes.' },
+  hard:   { name: 'Hard',   freeCubes: 1,     does: 'No roll. You only get 1 free cube a month.', step: { name: 'Free cube', pic: 'green.png', text: 'Pull 1 cube from the bag without looking.' } },
+};
+
 const WEAPON = { 1: 'Knife', 2: 'Handgun', 3: 'M15', 4: 'Shotgun', 5: 'Sniper', 6: 'Grenade' };
 
 const BUILDINGS = {
@@ -151,4 +158,4 @@ const ITS = {
   dark:   { name: 'The Long Dark', colour: '#2b3a86', takes: 'lodgings', a: {},           b: { fight: 9 },   c: { fight: 25 },
     text: ['Lose the Lodgings (or 2 others).', 'Fight 9 machines, with knives only.', 'One Air strike. Then fight 25 machines.'], lose: 'The sun never came back up.' },
 };
-if (typeof module !== 'undefined') module.exports = { VERSION, RULES, CUBE, CLASSES, WEAPON, BUILDINGS, TURN, SEASONS, SUPPLY_TYPES, SUPPLY, EVENTS, KIND_COLOUR, ITS };
+if (typeof module !== 'undefined') module.exports = { VERSION, RULES, CUBE, CLASSES, WEAPON, BUILDINGS, TURN, MODES, SEASONS, SUPPLY_TYPES, SUPPLY, EVENTS, KIND_COLOUR, ITS };
