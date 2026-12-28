@@ -91,12 +91,19 @@ button:focus-visible,#sheet:focus-visible{outline:4px solid #2a5fa8;outline-offs
 #sheet .body{padding:16px 20px 20px;display:flex;flex-direction:column;gap:10px}
 #sheet h2{font-size:42px;color:var(--c,var(--ink))}
 .flav{font-style:italic}
-.luck{display:flex;gap:6px;justify-content:center;align-items:center;min-height:92px}
-.luck img{width:96px;height:96px;margin:-8px}
-.rolling{animation:tumble .28s linear infinite}
-.flipping{animation:flip .3s linear infinite}
-@keyframes tumble{50%{transform:translateY(-16px) rotate(180deg)}to{transform:rotate(360deg)}}
-@keyframes flip{50%{transform:translateY(-20px) scaleY(.08)}}
+.luck{display:flex;gap:6px;justify-content:center;align-items:center;min-height:104px}
+.token,.slot{position:relative;flex:none;width:var(--w);height:var(--w)}
+.die{--w:88px}.coin{--w:80px}
+.token b,.token i{position:absolute;display:block;will-change:transform}
+.token b{inset:0}.die b{inset:-14%}
+.token i{left:12%;right:6%;top:62%;height:40%;border-radius:50%;background:radial-gradient(closest-side,rgba(70,35,20,.5),transparent)}
+.slot{border:3px dashed #d3ae84;border-radius:50%;transform:scale(.8)}.slot.die{border-radius:20px}
+#sheet:has(.steps) .art{height:clamp(110px,18vh,220px)}
+.steps{display:grid;grid-template-columns:2fr 3fr;align-items:stretch;gap:8px}
+.steps>div{background:#fbe9cb;border-radius:16px;padding:9px 6px 5px;text-align:center;border:3px solid transparent}
+.steps>.now{border-color:#e0a13c}
+#sheet .steps h3{font:800 15px/1.2 Nunito,'Trebuchet MS',sans-serif}
+.steps p{display:flex;justify-content:center;align-items:center;min-height:92px;font-weight:700}
 .res{display:grid;gap:6px}
 .res div{background:#f6e3c0;border-radius:12px;padding:7px 12px}
 .res .yes{background:#23733f;color:#fff}.res .no{background:#b52d25;color:#fff}.res .off{opacity:.55}
@@ -124,6 +131,20 @@ button:focus-visible,#sheet:focus-visible{outline:4px solid #2a5fa8;outline-offs
 .opt .hearts svg{width:15px;height:15px}
 .shake{animation:shake .4s}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+/* the tutorial */
+.tip{display:flex;gap:12px;align-items:center;background:#dbe8f6;border-radius:16px;padding:10px 14px 10px 10px;font-weight:700}
+.tip .face,.teach .face{flex:none;width:56px;height:56px;border-radius:50%;background-size:cover;background-position:50% 30%}
+.tip .face,.teach .face{background-size:235%;background-position:51% 38%}
+#bar .tip{margin:6px 0}
+#bar .tip p{display:block!important}
+.hint{outline:4px solid #2a5fa8;outline-offset:3px;animation:hint 1.3s ease-in-out infinite}
+@keyframes hint{50%{outline-offset:7px}}
+.teach{display:flex;gap:12px;align-items:center;align-self:flex-start;text-align:left;background:#2a5fa8;color:#fff;font-weight:800;font-size:18px;padding:8px 20px 8px 10px}
+.teach:hover{background:#204b87}
+.teach small{display:block;font-weight:600;font-size:14.5px}
+@media(min-width:1080px){.teaching #bar{position:sticky;bottom:0;box-shadow:0 -10px 12px -8px rgba(150,100,60,.35)}}
+#veil:has(.hint){scroll-padding-bottom:24px}
 
 /* start, end, rules */
 #start,#over{max-width:1240px;margin:0 auto;display:grid;gap:0;min-height:100vh}
@@ -175,6 +196,7 @@ button:focus-visible,#sheet:focus-visible{outline:4px solid #2a5fa8;outline-offs
   #bar{padding:8px 0 10px;gap:8px 12px}#bar .txt p:not(.state){display:none}#bar h2{font-size:26px}#bar .main{flex:1 1 auto}
   .tag.dim,.tag.gunc{display:none}
   #sheet .body{padding:14px 16px 16px}#veil{padding-top:92px}
+  .steps{grid-template-columns:2fr 3.4fr;gap:6px}.steps .die{--w:76px}.steps .coin{--w:60px}#sheet .steps h3{font-size:14px}.steps p{min-height:80px}
   .opts.grid,.pick{grid-template-columns:1fr 1fr}
   .opts.grid .quiet{grid-column:1/-1}
   .opt .face{width:42px;height:42px}
