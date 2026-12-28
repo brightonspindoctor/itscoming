@@ -1,27 +1,33 @@
 // Checks that the tutorial still plays the way its words say. Add "find" to look for seeds that do.
 const { createGame } = require('./site/engine.js'), { TUTORIAL: T } = require('./site/tutorial.js');
+const steps = T.steps.filter(s => !s.next), low = g => g.people.filter(p => p.low).map(p => p.id).join();
+const at = say => { const i = steps.findIndex(s => s.say.startsWith(say)); if (i < 0) throw Error('no step starts with: ' + say); return i; };
+const CHECK = { // what has to be true when a step comes up
+  [at('This one hurts')]: g => g.card?.id === 'voices',
+  [at('Now flip')]: g => g.card?.id === 'green' && g.card.die > 2 && g.card.die < 6,
+  [at('Both coins')]: g => g.card?.ok && g.card.coins?.length === 2,
+  [at('Then flip')]: g => g.card?.die > 2 && g.card.die < 6,
+  [at('The coins are different')]: g => g.foe?.who === 'machines' && g.foe.n > 1 && g.foe.n <= 4,
+  [at('We beat them all')]: g => g.people.every(p => p.hp === p.mx),
+  [at('Everyone at camp')]: g => g.cube.brown === 1 && low(g) === 'p2,p3',
+  [at('The Farmer hasn')]: (g, game) => game.done('lodgings') && low(g) === 'p2,p3',
+  [at('That’s all nine')]: g => low(g) === 'p3' && g.people.every(p => p.alive),
+};
 async function play(seed) {
-  let i = 0, why = '', G;
+  let i = 0, why = '';
   const stop = m => { why = m; throw stop; };
-  const need = (ok, m) => ok || stop(`step ${i + 1}: ${m}`);
   const game = createGame(seed, T.team, { fx: async () => {}, ask: async (r, g) => {
-    G = g; const c = g.card;
-    if (g.month > 1) { need(i === T.steps.length, 'the month ended early'); stop(''); }
-    const s = T.steps[i]; need(s, 'the month has more steps than the tutorial');
-    for (const id of s.allow) need(r.opts.some(o => o.id === id && !o.off), `can’t choose ${id}`);
-    if (i === 2) need(c?.id === 'dogs' && game.power('all') === 6, 'should be the wild dogs, with 6 attack');
-    if (i === 9) need(c?.id === 'green' && c.die === 5 && c.coins?.length === 2 && c.ok, 'first card should be food, won on 2 coins');
-    if (i === 11) need(c?.id === 'red' && c.die === 5, 'second card should be 5 healing');
-    if (i === 12) need(c?.ok === false && r.kind === 'people', 'second card should end in 1 damage');
-    if (i === 14) need(g.cube.brown === 1 && g.cube.red, 'should have 1 brick and some healing');
-    if (i === 20) need(game.done('lodgings') && !g.cube.brown, 'Lodgings should be built, with no bricks left');
+    if (g.month > 1) stop(i === steps.length ? '' : `step ${i + 1}: the month ended early`);
+    const s = steps[i]; if (!s) stop('the month has more steps than the tutorial');
+    for (const id of s.allow) if (!r.opts.some(o => o.id === id && !o.off)) stop(`step ${i + 1}: can’t choose ${id}`);
+    if (CHECK[i] && !CHECK[i](g, game)) stop(`step ${i + 1}: the game doesn’t match “${s.say.slice(0, 40)}…”`);
     i++; return s.allow[0];
   } });
   try { await game.run(); } catch (e) { if (e !== stop) throw e; }
-  return { why, G };
+  return { why, game };
 }
 (async () => {
-  if (process.argv[2] === 'find') { for (let s = 1, n = 0; s < 4e5 && n < 8; s++) if (!(await play(s)).why) { n++; console.log(s); } return; }
+  if (process.argv[2] === 'find') { for (let s = 1, n = 0; s < 6e5 && n < 8; s++) { const { why, game } = await play(s); if (!why) { n++; console.log(s, game.G.log.filter(l => l.m === 1).map(l => l.t).slice(1).join(' ')); } } return; }
   const { why } = await play(T.seed);
-  console.log(why ? 'Tutorial is broken at ' + why : `Tutorial is fine: ${T.steps.length} steps`); process.exitCode = why ? 1 : 0;
+  console.log(why ? 'Tutorial is broken at ' + why : `Tutorial is fine: ${steps.length} taps and ${T.steps.length - steps.length} pauses`); process.exitCode = why ? 1 : 0;
 })();

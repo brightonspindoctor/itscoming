@@ -20,11 +20,8 @@ const io = {
     if (replay < save.log.length) return Promise.resolve(save.log[replay++]);
     if (tut) {
       if (game.G.month > 1) { extra('taught'); return new Promise(() => {}); }
-      const s = TUTORIAL.steps[save.log.length];
-      tut = s && s.allow.every(id => req.opts.some(o => o.id === id && !o.off)) ? s : {}; // a step that no longer fits is left open, never stuck
-      if (tut.allow) req = { ...req, opts: req.opts.map(o => tut.allow.includes(o.id) ? o : { ...o, off: true }) };
     }
-    return new Promise(res => { pending = { req, res }; draw(); if (tut) point(); });
+    return new Promise(res => { pending = { req, res, all: req.opts }; if (tut) teach(); else draw(); });
   },
   async fx(name, data) {
     if (replay < save.log.length) return;
@@ -81,19 +78,31 @@ async function flipCoins(faces) { // tossed one after another, so the last one k
   })));
 }
 
-function answer(id) { if (!pending || pending.req.opts.some(o => o.id === id && o.off)) return; const p = pending; pending = null; save.log.push(id); replay = save.log.length; store(); p.res(id); }
+function answer(id) { if (!pending || pending.req.opts.some(o => o.id === id && o.off)) return; const p = pending; pending = null; if (tut && tut.step) tut.at++; save.log.push(id); replay = save.log.length; store(); p.res(id); }
 
 // ---------- the tutorial. Its words are in tutorial.js. It never touches your saved game.
-const tip = () => tut && tut.say && pending ? `<div class="tip"><span class="face" style="${face('teacher')}"></span><p>${tut.say}</p></div>` : '';
-function point() { // mark what to tap, and bring it into view
-  const b = (tut.allow || []).map(id => document.querySelector(`[data-a="${id}"]`)).filter(Boolean); if (!b.length) return;
+// tut is where you are in TUTORIAL.steps, and the step showing now, if it fits what the game is asking.
+function teach(on = 0) {
+  tut.at += on; const s = TUTORIAL.steps[tut.at], all = pending.all, fits = s && (s.next || s.allow.every(id => all.some(o => o.id === id && !o.off)));
+  tut.step = fits ? s : null; // a step that doesn't fit is left open, so you're never stuck
+  pending.req = { ...pending.req, opts: fits ? all.map(o => !s.next && s.allow.includes(o.id) ? o : { ...o, off: true }) : all };
+  draw(); if (fits) point(s);
+}
+const tip = () => {
+  const s = tut && pending && tut.step; if (!s) return '';
+  return `<div class="tip"><span class="face" style="${face('teacher')}"></span><div><b>Step ${s.turn} of ${TURN.length}: ${TURN[s.turn - 1].name}</b><span class="where" aria-hidden="true">${TURN.map((_, i) => `<i class="${i < s.turn ? 'on' : ''}"></i>`).join('')}</span><p>${s.say}</p>${s.next ? '<button id="next" class="hint">Next</button>' : ''}</div></div>`;
+};
+const turnList = () => `<ol class="turn">${TURN.map((t, i) => `<li><span class="face ${/^roll/.test(t.pic) ? 'die' : ''}" style="background-image:url(img/${t.pic})"></span><div><h3>${i + 1}. ${t.name}</h3><p>${t.text}</p></div></li>`).join('')}</ol>`;
+function point(s) { // mark what to tap, and bring it into view
+  const b = s.next ? [$('#next')] : s.allow.map(id => [...document.querySelectorAll(`[data-a="${id}"]`)].find(e => e.offsetParent)).filter(Boolean); if (!b.length) return;
   b.forEach(x => x.classList.add('hint'));
-  if ($('#veil').hidden) { b[0].scrollIntoView({ block: 'center', behavior: CALM ? 'auto' : 'smooth' }); b[0].focus({ preventScroll: true }); $('#live').textContent = tut.say || ''; }
+  if ($('#veil').hidden) { b[0].scrollIntoView({ block: 'center', behavior: CALM ? 'auto' : 'smooth' }); b[0].focus({ preventScroll: true }); $('#live').textContent = s.say; }
   else { const e = b[b.length - 1]; if (e.getBoundingClientRect().bottom > innerHeight - 10) e.scrollIntoView({ block: 'end' }); }
 }
 
 async function start(s, teach) {
-  tut = teach ? {} : null; document.body.classList.toggle('teaching', !!tut); save = s; replay = 0; game = createGame(s.seed, s.team, io); built = ''; lastCard = null; pending = null;
+  tut = teach ? { at: 0 } : null; document.body.classList.toggle('teaching', !!tut); save = s; replay = 0; game = createGame(s.seed, s.team, io); built = ''; lastCard = null; pending = null;
+  if (tut) extra('turn');
   store(); ['coin', 1, 2, 3, 4, 5, 6].forEach(k => ready(k === 'coin' ? k : 'roll' + k));
   $('#start').hidden = true; $('#over').hidden = true; $('#top').hidden = $('#play').hidden = false; scrollTo(0, 0);
   const mine = game;
@@ -207,7 +216,7 @@ function drawCard(G) {
   s.style.minHeight = rollingNow ? s.offsetHeight + 'px' : ''; // hold still while the die or coins are moving
   s.className = req && req.opts.length > 4 ? 'wide' : ''; s.innerHTML = h + '</div>';
   if (c !== lastCard) { lastCard = c; $('#veil').scrollTop = 0; if (c) s.classList.add('pop'); }
-  if (req) { const b = s.querySelector('.opt.main'); (b || s).focus({ preventScroll: true }); if (b) { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight || s.offsetHeight + 84 > innerHeight) $('#veil').scrollTop = 1e5; } $('#live').textContent = [c && c.title, c && c.lines.length && c.lines[c.lines.length - 1].t, req.q, tut && tut.say].filter(Boolean).join('. '); }
+  if (req) { const b = s.querySelector('.opt.main'); (b || s).focus({ preventScroll: true }); if (b) { const r = b.getBoundingClientRect(); if (r.bottom > innerHeight || s.offsetHeight + 84 > innerHeight) $('#veil').scrollTop = 1e5; } $('#live').textContent = [c && c.title, c && c.lines.length && c.lines[c.lines.length - 1].t, req.q, tut && tut.step && tut.step.say].filter(Boolean).join('. '); }
 }
 function draw() {
   if (!game) return; const G = game.G, f = document.activeElement?.id;
@@ -222,7 +231,7 @@ function home(msg = '') {
   const s = read();
   $('#start').innerHTML = `<div class="cover" role="img" aria-label="It’s coming. A huge ball of cables with staring eyes leans over a tiny clay camp"></div><div class="pad"><h1>It’s coming</h1>
     ${msg ? `<p class="q">${msg}</p>` : ''}<h2>Pick your four</h2><p>An AI has taken over, and yours is one of the last camps left. Keep it going for 11 months. In month 12, IT comes. You win if at least one of these four is still alive at the end.</p>
-    <button class="teach" id="teach"><span class="face" style="${face('teacher')}"></span><span>New here? Play the tutorial<small>One guided month, about 2 minutes</small></span></button>
+    <button class="teach" id="teach"><span class="face" style="${face('teacher')}"></span><span>New here? Play the tutorial<small>One guided month, about 3 minutes</small></span></button>
     <div class="pick">${Object.entries(CLASSES).map(([k, c]) => `<button id="pick-${k}" data-pick="${k}" aria-pressed="${party.includes(k)}"><div class="pic" style="${face(k)}"></div><div><h3 style="color:${c.colour}">${c.name}${hearts(c.hp, c.hp)}</h3><p>${c.skill}</p></div></button>`).join('')}</div>
     <div class="go"><button class="main" id="begin" ${party.length === 4 ? '' : 'disabled'}>${party.length === 4 ? 'Start the game' : `Pick ${4 - party.length} more`}</button>${s ? `<button id="resume">Carry on with your last game</button>` : ''}<button class="quiet" data-x="rules">How to play</button></div></div>`;
 }
@@ -238,14 +247,16 @@ function theEnd(r) {
     <li>${G.joined} Survivor${G.joined === 1 ? '' : 's'} joined and ${G.survivorsLost} ${G.survivorsLost === 1 ? 'was' : 'were'} lost.</li><li>You finished ${G.built} building${G.built === 1 ? '' : 's'}.</li></ul>
     <div class="go"><button class="main" id="again">Play again</button><button data-x="log">Read the diary</button></div></div>`;
 }
+let shown = '';
 function extra(what) {
-  if (!what && tut) { home(); scrollTo(0, 0); }
+  if (!what && tut && shown === 'taught') { home(); scrollTo(0, 0); }
+  shown = what;
   const G = game && game.G, x = $('#extra'); let h = '';
   if (what === 'quit') h = `<h2>Start again?</h2><p>This game will be lost.</p><div class="go"><button class="main" id="reallyquit">Start a new game</button><button data-x="">Keep playing</button></div>`;
   if (what === 'log') h = `<h2>Diary</h2><ul class="log">${G.log.map(l => `<li class="${l.tone || ''}">${l.t}</li>`).join('')}</ul>`;
+  if (what === 'turn') h = `<h2>How a month goes</h2><p>Every month has nine steps. Play through one now, and the Teacher will explain each step as you get to it.</p>${turnList()}`;
   if (what === 'taught') h = `<h2>${TUTORIAL.end.title}</h2><p>${TUTORIAL.end.text}</p><ul>${TUTORIAL.end.list.map(t => `<li>${t.replace(/^[^:]+:/, '<b>$&</b>')}</li>`).join('')}</ul>`;
-  if (what === 'rules') h = `<h2>How to play</h2><div class="two">
-    <div><h3>Each month</h3><ol><li>Everyone eats 1 food.</li><li>Roll the boon die and pull that many cubes from the bag.</li><li>Spring, summer and winter: draw an event card.</li><li>Choose who goes scavenging.</li><li>Everyone who stayed takes one action.</li><li>Fall and winter: draw an event card while the scavengers are still out.</li><li>Everyone comes home.</li></ol></div>
+  if (what === 'rules') h = `<h2>How to play</h2><h3>Each month</h3>${turnList()}<p>Steps 6 to 8 can go in any order. If an event card or a scavenging card starts a fight, you fight straight away.</p><div class="two">
     <div><h3>Scavenging</h3><p>Draw a card for each person. Each card has two steps.</p><ol><li>Roll the die to see how many you find.</li><li>Flip coins to see if they help or hurt you. All the same helps, and different hurts.</li></ol><p>If you roll 1 or 2, you don’t need to flip. For 3 to 5, flip 2 coins. For a 6, flip 3.</p></div>
     <div><h3>Actions at camp</h3><ul><li>Rest: your mood goes high and you can heal 1. It’s free with Lodgings, or 1 healing cube without.</li><li>Build: 1 brick to start, and 2 build actions to finish.</li></ul><p>Free skills don’t use up an action.</p></div>
     <div><h3>Fighting</h3><p>Add up your weapons and take off that many hearts. Take 1 damage for each heart left, then attack again. At camp, a building can soak up a whole attack, and then it’s gone.</p></div>
@@ -254,7 +265,7 @@ function extra(what) {
     <div><h3>Cubes</h3><p>Used cubes stay out of the bag until the next season.</p><p>Bag now: ${G ? Object.keys(CUBE).map(k => `${G.bag[k]} ${CUBE[k].name}`).join(', ') : Object.keys(CUBE).map(k => `${RULES.bag[k]} ${CUBE[k].name}`).join(', ')}.</p></div>
     <div><h3>Month 12</h3><p>IT arrives, and you won’t know which one until then. Survive all three phases, with a breather between them. In most of its fights you only get one attack. If none of your first four are left alive, you lose.</p></div>
     <div><h3>Buildings</h3><ul>${Object.values(BUILDINGS).map(b => `<li>${b.name}: ${b.does.toLowerCase()}.</li>`).join('')}</ul></div></div>`;
-  x.innerHTML = what ? `<div role="dialog" aria-modal="true">${h}${what === 'quit' ? '' : '<div class="go"><button class="main" data-x="" id="shut">' + (what === 'taught' ? 'Pick your four' : 'Close') + '</button></div>'}</div>` : ''; x.hidden = !what; if (what) x.querySelector('button').focus({ preventScroll: true }); x.scrollTop = 0;
+  x.innerHTML = what ? `<div role="dialog" aria-modal="true">${h}${what === 'quit' ? '' : '<div class="go"><button class="main" data-x="" id="shut">' + ({ taught: 'Pick your four', turn: 'Start month 1' }[what] || 'Close') + '</button></div>'}</div>` : ''; x.hidden = !what; if (what) x.querySelector('button').focus({ preventScroll: true }); x.scrollTop = 0;
 }
 
 document.addEventListener('click', e => {
@@ -263,6 +274,7 @@ document.addEventListener('click', e => {
   if (b.dataset.pick) { const k = b.dataset.pick; party = party.includes(k) ? party.filter(x => x !== k) : party.length < 4 ? [...party, k] : party; const y = scrollY; home(); scrollTo(0, y); return $('#pick-' + k).focus({ preventScroll: true }); }
   if (b.id === 'begin') return start({ v: VERSION, seed: crypto.getRandomValues(new Uint32Array(1))[0], team: Object.keys(CLASSES).filter(k => party.includes(k)), log: [] });
   if (b.id === 'teach') return start({ v: VERSION, seed: TUTORIAL.seed, team: TUTORIAL.team, log: [] }, true);
+  if (b.id === 'next') return teach(1);
   if (b.id === 'leave') { home(); return scrollTo(0, 0); }
   if (b.id === 'resume') return start(read());
   if (b.id === 'reallyquit') { extra(''); save = null; store(); return home(); }
