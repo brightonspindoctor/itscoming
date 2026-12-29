@@ -20,5 +20,3 @@ for f in glob.glob('/tmp/sp/*.png'):
     elif n in('green','red','brown'): a.thumbnail((90,90))
     a.save(O+n+'.png')
     if n in('m_hunter','ring','green'):print(n,a.size)
-for n in ['die%d'%i for i in range(1,7)]+['heads','tails']:
-    a=Image.open(f'/tmp/sp/{n}.png').convert('RGBA'); a.crop((53,56,211,214)).save(O+n+'.png')

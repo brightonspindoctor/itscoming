@@ -325,24 +325,4 @@ PE={'hunter':(('#c8352e',SK[3],'cap'),'#8a5a3a','down'),'teacher':(('#2f8f7a',SK
 for n,(k,hc,am) in PE.items(): shot(n,lambda:person(PX,PY,.08,k[0],k[1],k[2],hair=hc,s=.86,rz=.12,arms=am),(PX,PY,.0),(.32,1.75),62,2.2)
 for n,cc in(('green','#5fc04a'),('red','#d2281f'),('brown','#7a3f20')): shot(n,lambda:box(PX,PY,.05,.29,.29,.29,cc,.05,.012,rot=.15),(PX,PY,.2),(1,1),19,4)
 shot('ring',lambda:snake([(PX+.52*math.cos(t*math.pi/4),6.5+.52*math.sin(t*math.pi/4),.24) for t in range(8)],.075,'#d0261f',.006,cyc=True),(PX,6.5,.2),(1,1),56,2.2)
-# dice and coins, seen from above
-d=bpy.data.cameras.new('c2'); d.lens=70; c=bpy.data.objects.new('c2',d); col.objects.link(c); c.location=(40,-2.2,7.5); c.rotation_euler=(V((40,0,.3))-V(c.location)).to_track_quat('-Z','Y').to_euler(); sc.camera=c
-light((37,-3,6),420,2.5,(1,.93,.82),(40,0,0)); light((43,-1,4),120,3,(.8,.88,1),(40,0,0))
-sc.render.use_border=False; sc.render.resolution_x=sc.render.resolution_y=260
-def pic(name,make):
-    O=set(bpy.data.objects); make(); sc.render.filepath=out+'/'+name+'.png'; bpy.ops.render.render(write_still=True)
-    for o in set(bpy.data.objects)-O: bpy.data.objects.remove(o,do_unlink=True)
-PP={1:[(0,0)],2:[(-1,-1),(1,1)],3:[(-1,-1),(0,0),(1,1)],4:[(-1,-1),(1,1),(-1,1),(1,-1)],5:[(-1,-1),(1,1),(-1,1),(1,-1),(0,0)],6:[(-1,-1),(1,1),(-1,1),(1,-1),(-1,0),(1,0)]}
-def die(n):
-    box(40,0,-.75,1.5,1.5,1.5,'#fff4e0',.22,.012,rot=.12)
-    for a,b in PP[n]: x,y=a*.42,b*.42; ball(40+x*.993-y*.12,x*.12+y*.993,.76,.17 if n>1 else .24,'#c8352e' if n==1 else '#3a2a30',(1,1,.35),0,sub=3)
-for n in PP: pic(f'die{n}',lambda:die(n))
-def coin(h):
-    lathe(40,0,0,[(0,0),(1.0,0),(1.08,.08),(1.08,.18),(1.0,.26),(.88,.26),(.86,.2),(0,.2)],'#f2b632',.01)
-    if h:
-        for q in(-1,1): ball(40+q*.3,.22,.24,.13,'#5a3a1a',(1,1,.5),0,sub=3)
-        snake([(39.55,-.12,.24),(39.75,-.38,.24),(40,-.47,.24),(40.25,-.38,.24),(40.45,-.12,.24)],.065,'#5a3a1a',0)
-    else:
-        for q in(-1,1): snake([(40+q*.22,.62,.24),(40+q*.22,.25,.24)],.075,'#5a3a1a',0)
-        box(40,-.05,.2,.8,.45,.12,'#5a3a1a',.06,.004); snake([(40,-.25,.24),(40.02,-.45,.24),(39.85,-.62,.24),(39.95,-.8,.24)],.06,'#5a3a1a',0)
-pic('heads',lambda:coin(1)); pic('tails',lambda:coin(0))
+# The die and coin are in gen_luck.py.
