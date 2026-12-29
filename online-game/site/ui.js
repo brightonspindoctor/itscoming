@@ -7,7 +7,7 @@ const HEART = f => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-
 const hearts = (hp, mx) => `<span class="hearts" role="img" aria-label="${hp} of ${mx} health">${Array.from({ length: mx }, (_, i) => HEART(i < hp)).join('')}</span>`;
 const cubeImg = (k, c = '') => `<img class="${c}" src="img/${k}.png" alt="${CUBE[k].name}">`;
 
-let game = null, save = null, pending = null, replay = 0, lastCard = null, rollingNow = null, bump = {}, built = '', tut = null, party = ['hunter', 'teacher', 'farmer', 'builder'];
+let game = null, save = null, pending = null, replay = 0, lastCard = null, rollingNow = null, bump = {}, built = '', tut = null, mode = 'normal', party = ['hunter', 'teacher', 'farmer', 'builder'];
 
 // ---------- saving. A game is its seed, its team and every choice made, played back on load.
 const read = () => { try { const s = window.claude?.hot?.data?.save || JSON.parse(localStorage.getItem(KEY)); return s && s.v === VERSION && Array.isArray(s.log) ? s : null; } catch { return null; } };
@@ -92,7 +92,8 @@ const tip = () => {
   const s = tut && pending && tut.step; if (!s) return '';
   return `<div class="tip"><span class="face" style="${face('teacher')}"></span><div><b>Step ${s.turn} of ${TURN.length}: ${TURN[s.turn - 1].name}</b><span class="where" aria-hidden="true">${TURN.map((_, i) => `<i class="${i < s.turn ? 'on' : ''}"></i>`).join('')}</span><p>${s.say}</p>${s.next ? '<button id="next" class="hint">Next</button>' : ''}</div></div>`;
 };
-const turnList = () => `<ol class="turn">${TURN.map((t, i) => `<li><span class="face ${/^roll/.test(t.pic) ? 'die' : ''}" style="background-image:url(img/${t.pic})"></span><div><h3>${i + 1}. ${t.name}</h3><p>${t.text}</p></div></li>`).join('')}</ol>`;
+const modeNow = () => game ? save?.mode || 'normal' : mode; // saves from before there were modes are normal games
+const turnList = () => `<ol class="turn">${TURN.map((t, i) => i === 1 && MODES[modeNow()].step || t).map((t, i) => `<li><span class="face ${/^roll/.test(t.pic) ? 'die' : ''}" style="background-image:url(img/${t.pic})"></span><div><h3>${i + 1}. ${t.name}</h3><p>${t.text}</p></div></li>`).join('')}</ol>`;
 function point(s) { // mark what to tap, and bring it into view
   const b = s.next ? [$('#next')] : s.allow.map(id => [...document.querySelectorAll(`[data-a="${id}"]`)].find(e => e.offsetParent)).filter(Boolean); if (!b.length) return;
   b.forEach(x => x.classList.add('hint'));
@@ -101,7 +102,7 @@ function point(s) { // mark what to tap, and bring it into view
 }
 
 async function start(s, teach) {
-  tut = teach ? { at: 0 } : null; document.body.classList.toggle('teaching', !!tut); save = s; replay = 0; game = createGame(s.seed, s.team, io); built = ''; lastCard = null; pending = null;
+  tut = teach ? { at: 0 } : null; document.body.classList.toggle('teaching', !!tut); save = s; replay = 0; game = createGame(s.seed, s.team, io, s.mode); built = ''; lastCard = null; pending = null;
   if (tut) extra('turn');
   store(); ['coin', 1, 2, 3, 4, 5, 6].forEach(k => ready(k === 'coin' ? k : 'roll' + k));
   $('#start').hidden = true; $('#over').hidden = true; $('#top').hidden = $('#play').hidden = false; scrollTo(0, 0);
@@ -140,7 +141,7 @@ function drawBoard(G) {
 // ---------- top bar and crew
 function drawTop(G) {
   const se = game.season(), bag = G.bag.green + G.bag.red + G.bag.brown;
-  $('#top').innerHTML = `<div class="when"><h1>${G.month === 12 ? 'Month 12' : `Month ${G.month} of 12`}</h1><span>${se.name}</span></div>
+  $('#top').innerHTML = `<div class="when"><h1>${G.month === 12 ? 'Month 12' : `Month ${G.month} of 12`}</h1><span>${se.name}${modeNow() === 'hard' ? ', hard mode' : ''}</span></div>
   <div class="stock">${['green', 'red', 'brown'].map(k => `<span class="${bump[k] ? 'bump' : ''}" title="${CUBE[k].name}">${cubeImg(k)}${G.cube[k]}<small>${k === 'brown' ? 'bricks' : CUBE[k].name}</small></span>`).join('')}</div>
   <div>${G.month < 12 ? `Eats ${game.mouths()} a month` : ''}</div>
   <nav>${tut ? '<button id="leave">Leave tutorial</button>' : '<button data-x="rules">Rules</button><button data-x="log">Diary</button><button data-x="quit">New game</button>'}</nav>`;
@@ -233,16 +234,17 @@ function home(msg = '') {
     ${msg ? `<p class="q">${msg}</p>` : ''}<h2>Pick your four</h2><p>An AI has taken over, and yours is one of the last camps left. Keep it going for 11 months. In month 12, IT comes. You win if at least one of these four is still alive at the end.</p>
     <button class="teach" id="teach"><span class="face" style="${face('teacher')}"></span><span>New here? Play the tutorial<small>One guided month, about 3 minutes</small></span></button>
     <div class="pick">${Object.entries(CLASSES).map(([k, c]) => `<button id="pick-${k}" data-pick="${k}" aria-pressed="${party.includes(k)}"><div class="pic" style="${face(k)}"></div><div><h3 style="color:${c.colour}">${c.name}${hearts(c.hp, c.hp)}</h3><p>${c.skill}</p></div></button>`).join('')}</div>
+    <div class="modes" role="group" aria-label="Normal or hard">${Object.entries(MODES).map(([k, m]) => `<button id="mode-${k}" data-mode="${k}" aria-pressed="${mode === k}"><h3>${m.name}</h3><p>${m.does}</p></button>`).join('')}</div>
     <div class="go"><button class="main" id="begin" ${party.length === 4 ? '' : 'disabled'}>${party.length === 4 ? 'Start the game' : `Pick ${4 - party.length} more`}</button>${s ? `<button id="resume">Carry on with your last game</button>` : ''}<button class="quiet" data-x="rules">How to play</button></div></div>`;
 }
 function theEnd(r) {
-  const G = game.G, orig = G.people.filter(p => p.alive && p.orig).length, T = G.it && ITS[G.it];
+  const G = game.G, orig = G.people.filter(p => p.alive && p.orig).length, T = G.it && ITS[G.it], hard = modeNow() === 'hard';
   save = null; store(); draw();
   $('#top').hidden = $('#play').hidden = $('#veil').hidden = true; document.body.style.overflow = ''; $('#over').hidden = false; scrollTo(0, 0);
   const [img, col, h, t] = r.win ? orig === 4 ? ['win1', '#23733f', 'You did it!', `${T.name} is finished, and all four of you are still here. Nobody expected that.`] : ['win2', '#9a4a12', 'You made it', `${T.name} is gone. So are some of the people who got you here.`]
     : T ? ['it_' + G.it, '#b52d25', T.name + ' got you', T.lose] : ['lose1', '#34508f', 'The fire went out', 'All four of you are gone. IT never even had to come.'];
   $('#over').innerHTML = `<div class="cover" style="background-image:url(img/${img}.jpg)${img[0] === 'i' ? ';background-position:50% 12%' : ''}"></div><div class="pad"><h1 style="color:${col}">${h}</h1><p class="q">${t}</p>
-    <ul>${r.win ? '' : `<li>You reached ${T ? `phase ${'ABC'[G.phase]} of the last fight` : 'month ' + r.month}.</li>`}
+    <ul>${hard ? '<li>You played on hard mode.</li>' : ''}${r.win ? '' : `<li>You reached ${T ? `phase ${'ABC'[G.phase]} of the last fight` : 'month ' + r.month}.</li>`}
     ${G.deaths.map(d => `<li>The ${CLASSES[d.cls].name} died in month ${d.month} (${d.by}).</li>`).join('') || '<li>No main character died.</li>'}
     <li>${G.joined} Survivor${G.joined === 1 ? '' : 's'} joined and ${G.survivorsLost} ${G.survivorsLost === 1 ? 'was' : 'were'} lost.</li><li>You finished ${G.built} building${G.built === 1 ? '' : 's'}.</li></ul>
     <div class="go"><button class="main" id="again">Play again</button><button data-x="log">Read the diary</button></div></div>`;
@@ -260,6 +262,7 @@ function extra(what) {
     <div><h3>Scavenging</h3><p>Draw a card for each person. Each card has two steps.</p><ol><li>Roll the die to see how many you find.</li><li>Flip coins to see if they help or hurt you. All the same helps, and different hurts.</li></ol><p>If you roll 1 or 2, you don’t need to flip. For 3 to 5, flip 2 coins. For a 6, flip 3.</p></div>
     <div><h3>Actions at camp</h3><ul><li>Rest: your mood goes high and you can heal 1. It’s free with Lodgings, or 1 healing cube without.</li><li>Build: 1 brick to start, and 2 build actions to finish.</li></ul><p>Free skills don’t use up an action.</p></div>
     <div><h3>Fighting</h3><p>Add up your weapons and take off that many hearts. Take 1 damage for each heart left, then attack again. At camp, a building can soak up a whole attack, and then it’s gone.</p></div>
+    <div><h3>Normal and hard</h3><ul>${Object.values(MODES).map(m => `<li>${m.name}: ${m.does}</li>`).join('')}</ul><p>Everything else is the same. You choose before you start.</p></div>
     <div><h3>Mood</h3><p>Low mood means you can’t scavenge. Resting, the Joker or a Common room will fix it. When someone dies, two moods go low.</p></div>
     <div><h3>Survivors</h3><p>You can have up to 4. Each eats 1 food, has 1 heart and fights with a knife. If one of your four dies, a Survivor takes the empty place and trains for up to 3 months.</p></div>
     <div><h3>Cubes</h3><p>Used cubes stay out of the bag until the next season.</p><p>Bag now: ${G ? Object.keys(CUBE).map(k => `${G.bag[k]} ${CUBE[k].name}`).join(', ') : Object.keys(CUBE).map(k => `${RULES.bag[k]} ${CUBE[k].name}`).join(', ')}.</p></div>
@@ -272,7 +275,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) { if (e.target.id === 'extra') extra(''); return; }
   if (b.dataset.x !== undefined) return extra(b.dataset.x);
   if (b.dataset.pick) { const k = b.dataset.pick; party = party.includes(k) ? party.filter(x => x !== k) : party.length < 4 ? [...party, k] : party; const y = scrollY; home(); scrollTo(0, y); return $('#pick-' + k).focus({ preventScroll: true }); }
-  if (b.id === 'begin') return start({ v: VERSION, seed: crypto.getRandomValues(new Uint32Array(1))[0], team: Object.keys(CLASSES).filter(k => party.includes(k)), log: [] });
+  if (b.dataset.mode) { mode = b.dataset.mode; const y = scrollY; home(); scrollTo(0, y); return $('#mode-' + mode).focus({ preventScroll: true }); }
+  if (b.id === 'begin') return start({ v: VERSION, seed: crypto.getRandomValues(new Uint32Array(1))[0], mode, team: Object.keys(CLASSES).filter(k => party.includes(k)), log: [] });
   if (b.id === 'teach') return start({ v: VERSION, seed: TUTORIAL.seed, team: TUTORIAL.team, log: [] }, true);
   if (b.id === 'next') return teach(1);
   if (b.id === 'leave') { home(); return scrollTo(0, 0); }

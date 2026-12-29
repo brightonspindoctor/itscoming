@@ -8,6 +8,8 @@ A co-op survival board game: twelve months, a small camp, and something on its w
 
 ## Changing the game
 
+Normal and hard mode are in `MODES` in `data.js`: normal rolls the boon die each month, hard gives 1 cube.
+
 Edit `online-game/site/`, run the bot and `node tutorial_test.js`, then republish the changed files to the game's page. A change here does not update the page by itself. If a rule change would break saved games, raise `VERSION`.
 
 The handwriting font, Gochi Hand, is by Huerta Tipografica under the SIL Open Font License 1.1.
