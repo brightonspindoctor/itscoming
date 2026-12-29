@@ -34,6 +34,19 @@ const CLASSES = {
   builder: { name: 'Builder', hp: 3, colour: '#b04a1e', skill: '1 extra build action, so the Builder can finish a building in one turn.', does: 'Build for free' },
 };
 
+// The nine steps of a month, for the tutorial and How to play. pic is a picture in img/.
+const TURN = [
+  { name: 'Food',               pic: 'screens_eat.jpg',  text: 'Everyone eats 1 food.' },
+  { name: 'Boon roll',          pic: 'roll5.webp',       text: 'Roll the die and pull that many cubes from the bag.' },
+  { name: 'Event',              pic: 'ev_hunger.jpg',    text: 'Draw an event card. In fall it comes at the end of the month instead, and in winter you get one at both ends.' },
+  { name: 'Scavenging',         pic: 'sup_people.jpg',   text: 'Send 1 to 3 people. Roll for how many, then flip to see if it helps or hurts.' },
+  { name: 'Fighting',           pic: 'ev_patrol.jpg',    text: 'If a card starts a fight, add up your weapons. You hit first.' },
+  { name: 'Building',           pic: 'sup_brown.jpg',    text: 'People at camp can use their action to build.' },
+  { name: 'Mood',               pic: 'c_joker.jpg',      text: 'Low mood stops you scavenging. Fix it with rest, the Joker or a Common room.' },
+  { name: 'Resting',            pic: 'sup_red.jpg',      text: 'People at camp can rest instead of building. Mood goes high, and you can heal 1.' },
+  { name: 'Death and training', pic: 'c_survivor.jpg',   text: 'If someone has died, a Survivor takes their place and starts training.' },
+];
+
 const WEAPON = { 1: 'Knife', 2: 'Handgun', 3: 'M15', 4: 'Shotgun', 5: 'Sniper', 6: 'Grenade' };
 
 const BUILDINGS = {
@@ -138,4 +151,4 @@ const ITS = {
   dark:   { name: 'The Long Dark', colour: '#2b3a86', takes: 'lodgings', a: {},           b: { fight: 9 },   c: { fight: 25 },
     text: ['Lose the Lodgings (or 2 others).', 'Fight 9 machines, with knives only.', 'One Air strike. Then fight 25 machines.'], lose: 'The sun never came back up.' },
 };
-if (typeof module !== 'undefined') module.exports = { VERSION, RULES, CUBE, CLASSES, WEAPON, BUILDINGS, SEASONS, SUPPLY_TYPES, SUPPLY, EVENTS, KIND_COLOUR, ITS };
+if (typeof module !== 'undefined') module.exports = { VERSION, RULES, CUBE, CLASSES, WEAPON, BUILDINGS, TURN, SEASONS, SUPPLY_TYPES, SUPPLY, EVENTS, KIND_COLOUR, ITS };
